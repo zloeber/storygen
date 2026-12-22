@@ -1,4 +1,4 @@
-"""Tests for storygen core, validate, compile, and playtest."""
+"""Tests for storygen core, validate, compile, playtest, and lint."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from storygen.core import (
     utc_now,
     write_json,
 )
+from storygen.lint import lint_twee
 from storygen.playtest import (
     PlaytestState,
     _apply_effects,
@@ -332,3 +333,114 @@ class TestPlaytest:
         assert len(STRATEGIES) == 5
         for name in ("cautious", "exploratory", "suspicious", "chaotic", "completionist"):
             assert name in STRATEGIES
+
+
+class TestLint:
+    def _write_twee(self, tmp_path: Path, content: str) -> Path:
+        p = tmp_path / "story.twee"
+        p.write_text(content)
+        return p
+
+    def test_clean_story(self, tmp_path: Path):
+        twee = self._write_twee(tmp_path, """:: StoryTitle
+Clean
+
+:: StoryData
+{"ifid": "x", "format": "sugarcube-2", "start": "Hub"}
+
+:: Hub
+Central passage.
+
+[[Go->Target]]
+
+:: Target
+Arrived.
+
+[[Back->Hub]]
+""")
+        report = lint_twee(twee)
+        assert report.ok
+        assert len(report.errors) == 0
+
+    def test_missing_start(self, tmp_path: Path):
+        twee = self._write_twee(tmp_path, """:: StoryTitle
+No Start
+
+:: StoryData
+{"ifid": "x", "format": "sugarcube-2", "start": "Nowhere"}
+
+:: Hub
+Orphan.
+""")
+        report = lint_twee(twee)
+        assert not report.ok
+        assert any(i.code == "start_not_found" for i in report.errors)
+
+    def test_undefined_widget(self, tmp_path: Path):
+        twee = self._write_twee(tmp_path, """:: StoryTitle
+Widget Test
+
+:: StoryData
+{"ifid": "x", "format": "sugarcube-2", "start": "Hub"}
+
+:: Hub
+Uses undefined widget.
+
+<<sgAddItem 'thing'>>
+""")
+        report = lint_twee(twee)
+        assert not report.ok
+        assert any(i.code == "undefined_widget" for i in report.errors)
+
+    def test_dangling_link(self, tmp_path: Path):
+        twee = self._write_twee(tmp_path, """:: StoryTitle
+Link Test
+
+:: StoryData
+{"ifid": "x", "format": "sugarcube-2", "start": "Hub"}
+
+:: Hub
+Links nowhere.
+
+[[Ghost->p-ghost]]
+""")
+        report = lint_twee(twee)
+        assert not report.ok
+        assert any(i.code == "dangling_link" for i in report.errors)
+
+    def test_unbalanced_if(self, tmp_path: Path):
+        twee = self._write_twee(tmp_path, """:: StoryTitle
+If Test
+
+:: StoryData
+{"ifid": "x", "format": "sugarcube-2", "start": "Hub"}
+
+:: Hub
+<<if $flags['x']>>
+Never closed.
+""")
+        report = lint_twee(twee)
+        assert not report.ok
+        assert any(i.code == "unbalanced_if" for i in report.errors)
+
+    def test_duplicate_passage(self, tmp_path: Path):
+        twee = self._write_twee(tmp_path, """:: StoryTitle
+Dup Test
+
+:: StoryData
+{"ifid": "x", "format": "sugarcube-2", "start": "Hub"}
+
+:: Hub
+First.
+
+:: Hub
+Second.
+""")
+        report = lint_twee(twee)
+        assert any(i.code == "duplicate_passage" for i in report.warnings)
+
+    def test_compiled_salt_marsh_passes(self, story_with_passages: Path):
+        """The fixture story compiles and lints clean."""
+        twee_path = compile_twee(story_with_passages, "test-story")
+        report = lint_twee(twee_path)
+        assert report.ok, f"Lint errors: {[i.message for i in report.errors]}"

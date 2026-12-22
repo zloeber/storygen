@@ -26,11 +26,11 @@ SUGARCUBE_PREAMBLE = """\
 <</widget>>
 
 <<widget "sgHasItem">>
-    <<print $inventory.includes(_args[0])>>
+    <<print $inventory.indexOf(_args[0]) !== -1>>
 <</widget>>
 
 <<widget "sgAddItem">>
-    <<run $inventory.pushUnique(_args[0])>>
+    <<run if ($inventory.indexOf(_args[0]) === -1) { $inventory.push(_args[0]); }>>
 <</widget>>
 
 <<widget "sgRel">>
@@ -38,7 +38,7 @@ SUGARCUBE_PREAMBLE = """\
 <</widget>>
 
 <<widget "sgSetRel">>
-    <<run $relationships[_args[0]] = $relationships[_args[0]] || {}>>
+    <<run if (!$relationships[_args[0]]) { $relationships[_args[0]] = {}; }>>
     <<run $relationships[_args[0]][_args[1]] = ($relationships[_args[0]][_args[1]] || 0) + _args[2]>>
 <</widget>>
 """
@@ -211,6 +211,13 @@ def compile_html(world_path: Path, story_id: str, tweego_path: str = "tweego") -
     story_path = world_path / "stories" / story_id
     twee_path = compile_twee(world_path, story_id)
     html_path = story_path / "build" / "story.html"
+
+    # Lint the Twee source before handing it to tweego
+    from .lint import lint_twee
+    report = lint_twee(twee_path)
+    if not report.ok:
+        errs = "\n".join(f"  [{i.severity}] {i.code}: {i.message}" for i in report.issues)
+        raise RuntimeError(f"Twee lint failed ({len(report.errors)} errors):\n{errs}")
 
     import os
     env = os.environ.copy()

@@ -20,6 +20,7 @@ from .core import (
     utc_now,
     write_json,
 )
+from .lint import lint_twee
 from .playtest import run_personality_suite, run_playtest
 from .validate import validate_story
 
@@ -162,6 +163,18 @@ def cmd_playtest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lint(args: argparse.Namespace) -> int:
+    world_path = Path(args.world)
+    spath = story_dir(world_path, args.story_id)
+    twee_path = spath / "build" / "story.twee"
+    if not twee_path.exists():
+        print("No Twee source found. Run 'compile' first.", file=sys.stderr)
+        return 1
+    report = lint_twee(twee_path)
+    print(json.dumps(report.to_dict(), indent=2))
+    return 0 if report.ok else 1
+
+
 def cmd_graph(args: argparse.Namespace) -> int:
     world_path = Path(args.world)
     graph = save_graph(story_dir(world_path, args.story_id))
@@ -243,6 +256,12 @@ def main() -> int:
     p_pt.add_argument("--seed", type=int)
     p_pt.add_argument("--max-steps", type=int, default=200)
     p_pt.set_defaults(func=cmd_playtest)
+
+    # lint
+    p_lint = sub.add_parser("lint", help="Lint compiled Twee source")
+    p_lint.add_argument("world")
+    p_lint.add_argument("story_id")
+    p_lint.set_defaults(func=cmd_lint)
 
     # graph
     p_graph = sub.add_parser("graph", help="Build and show passage graph")

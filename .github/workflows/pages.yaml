@@ -50,7 +50,7 @@ jobs:
 
       - name: Install tweego
         run: |
-          curl -sL https://github.com/tweego/tweego/releases/download/v2.1.1/tweego-2.1.1-linux-x64.zip -o /tmp/tweego.zip
+          curl -sL https://github.com/tmedwards/tweego/releases/download/v2.1.1/tweego-2.1.1-linux-x64.zip -o /tmp/tweego.zip
           unzip -q /tmp/tweego.zip -d /tmp/tweego-extract
           sudo install /tmp/tweego-extract/tweego /usr/local/bin/tweego
           mkdir -p ~/.local/share/tweego

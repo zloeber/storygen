@@ -1,0 +1,22 @@
+site_name: Storygen
+site_description: Worldgen-powered narrative engine — branching interactive fiction from world knowledge.
+repo_url: https://github.com/zloeber/storygen
+repo_name: zloeber/storygen
+docs_dir: docs
+site_dir: site
+theme:
+  name: readthedocs
+  highlight_language: text
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+  - tables
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Record Layouts: record-layouts.md
+  - The Salt Marsh: salt-marsh.md
+  - Playtest Reports:
+      - v1 Report: playtest-report-salt-marsh.md
+      - v2 Report: playtest-report-salt-marsh-v2.md

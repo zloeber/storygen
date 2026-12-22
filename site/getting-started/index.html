@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Getting Started - Storygen</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Getting Started";
+        var mkdocs_page_input_path = "getting-started.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Storygen
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Getting Started</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#install">Install</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#create-a-story">Create a story</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#add-passages">Add passages</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#validate-compile-playtest">Validate, compile, playtest</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#worldgen-integration">Worldgen integration</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../record-layouts/">Record Layouts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../salt-marsh/">The Salt Marsh</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Playtest Reports</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../playtest-report-salt-marsh/">v1 Report</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../playtest-report-salt-marsh-v2/">v2 Report</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Storygen</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Getting Started</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/zloeber/storygen/edit/master/docs/getting-started.md">Edit on zloeber/storygen</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
+<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
+<pre><code class="language-bash">git clone https://github.com/zloeber/storygen
+cd storygen
+uv sync
+</code></pre>
+<p>Requires Python 3.12+ and <a href="https://docs.astral.sh/uv/">uv</a>. For HTML compilation you also need <a href="https://www.tweego.io/">tweego</a> v2.1.1+ with the SugarCube 2 story format:</p>
+<pre><code class="language-bash"># tweego binary
+curl -L https://github.com/tweego/tweego/releases/download/v2.1.1/tweego-2.1.1-linux-x64.zip -o tweego.zip
+unzip tweego.zip -d ~/.local/bin/
+
+# story formats
+mkdir -p ~/.local/share/tweego
+unzip -q tweego.zip -d ~/.local/share/tweego
+export TWEEGO_PATH=~/.local/share/tweego/storyformats
+</code></pre>
+<h2 id="create-a-story">Create a story<a class="headerlink" href="#create-a-story" title="Permanent link">&para;</a></h2>
+<pre><code class="language-bash">storygen init /path/to/world --story-id my-story \
+  --title &quot;My Story&quot; \
+  --premise &quot;A lighthouse keeper finds a letter that shouldn't exist.&quot; \
+  --themes &quot;isolation,secrets&quot;
+</code></pre>
+<p>This creates the nested story layout under <code>&lt;world&gt;/stories/my-story/</code>.</p>
+<h2 id="add-passages">Add passages<a class="headerlink" href="#add-passages" title="Permanent link">&para;</a></h2>
+<pre><code class="language-bash">storygen add-passage /path/to/world my-story \
+  --passage-id p-arrival \
+  --title &quot;Arrival&quot; \
+  --body &quot;The boat docks at midnight.&quot; \
+  --is-start \
+  --choices '[
+    {&quot;text&quot;: &quot;Go to the lighthouse&quot;, &quot;target&quot;: &quot;p-light&quot;},
+    {&quot;text&quot;: &quot;Read the letter first&quot;, &quot;target&quot;: &quot;p-letter&quot;,
+     &quot;effects&quot;: [{&quot;set_flag&quot;: &quot;read_first&quot;, &quot;value&quot;: true}]}
+  ]'
+</code></pre>
+<p>Choices support:</p>
+<ul>
+<li><code>conditions</code> — gate a choice on flags or items (<code>is_true</code>, <code>is_false</code>, <code>has</code>, <code>has_not</code>, <code>equals</code>, <code>not_equals</code>)</li>
+<li><code>effects</code> — mutate state (<code>set_flag</code>, <code>add_item</code>, <code>remove_item</code>, <code>set_rel</code> for character relationships)</li>
+<li><code>world_refs</code> — cite Worldgen entity/assertion IDs this scene is grounded in</li>
+</ul>
+<h2 id="validate-compile-playtest">Validate, compile, playtest<a class="headerlink" href="#validate-compile-playtest" title="Permanent link">&para;</a></h2>
+<pre><code class="language-bash">storygen validate /path/to/world my-story    # graph check
+storygen compile /path/to/world my-story     # -&gt; build/story.html
+storygen playtest /path/to/world my-story --suite --seed 42
+</code></pre>
+<h2 id="worldgen-integration">Worldgen integration<a class="headerlink" href="#worldgen-integration" title="Permanent link">&para;</a></h2>
+<p>If your world package already has <code>stories/</code> records in Worldgen's native flat layout (<code>stories/&lt;story-id&gt;.json</code> + <code>stories/passages/</code>), storygen reads them directly — no conversion. See <a href="../record-layouts/">Record Layouts</a>.</p>
+<p>Passage <code>world_refs</code> are validated against the world's canonical records by <code>worldgen validate_world</code>: a scene citing <code>e-tomas</code> fails if the world has no entity with that ID.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href=".." class="btn btn-neutral float-left" title="Home"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../record-layouts/" class="btn btn-neutral float-right" title="Record Layouts">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/zloeber/storygen" class="fa fa-code-fork" style="color: #fcfcfc"> zloeber/storygen</a>
+        </span>
+    
+    
+      <span><a href=".." style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../record-layouts/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

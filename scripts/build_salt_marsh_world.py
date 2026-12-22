@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Build The Salt Marsh as a real worldgen world package.
 
-Self-contained: generates all 52 passages from embedded data, no dependency
+Self-contained: generates all 62 passages from embedded data, no dependency
 on /tmp state. Creates:
 - worldgen world via init_world
 - 10 entities (cast + locations + artifacts)
 - 1 source (the story itself, as fiction source material)
 - Story record in worldgen-native flat layout
-- All 52 passages with story_id set
+- All 62 passages with story_id set
 - Validated end-to-end with worldgen validate_world
 
 Run standalone: python3 scripts/build_salt_marsh_world.py [world-path]
@@ -102,7 +102,7 @@ ENTITIES = [
 
 
 def _passages():
-    """All 52 Salt Marsh passages. Returns list of passage dicts."""
+    """All 62 Salt Marsh passages. Returns list of passage dicts."""
     P = []
 
     def p(pid, title, body, is_start=False, is_ending=False, choices=None, refs=None):
@@ -118,20 +118,24 @@ def _passages():
 
 The village is half-swallowed. The marsh took the low streets years ago; what remains is a ridge of roofs and chimneys around what used to be a harbor. Water where streets were. Gulls where houses stood.
 
+To the north, a sand dune — the last high ground before the marsh, and the only place to see the whole village at once. To the south, across the flats, the chapel's steeple stands in standing water. The records room inside stays impossibly dry. That is the only reason anyone still comes here.
+
+And between you and the village: the burned road. Three winters ago the road ledger — two hundred years of every soul that passed through Brinehaven — went up in one night. The ferryman was the only one on the road when it burned. He hasn't said why. He hasn't said much of anything.
+
 In your case: the census. Unfinished. The third name blank. You were sent to finish it.
 
-The ferryman ties the boat and walks toward the chapel. You follow, or you don't.''',
+The ferryman ties the boat and starts walking toward the chapel. The dune is behind you. The fire is between you and everything.''',
       is_start=True,
       choices=[
-          {"text": "Chase the ferryman — ask about the fire", "target": "p-fire-question",
+          {"text": "Stop the ferryman — ask why he burned the road ledger", "target": "p-fire-question",
            "effects": [{"set_flag": "asked_about_fire", "value": True}],
            "world_refs": ["e-keeper-tomas", "e-fire-event"]},
-          {"text": "Say nothing and walk to the chapel", "target": "p-chapel-approach",
+          {"text": "Say nothing and walk to the chapel — the records are what you came for", "target": "p-chapel-approach",
            "effects": [{"set_flag": "went_straight_chapel", "value": True}],
            "world_refs": ["e-drowned-chapel"]},
-          {"text": "Climb the dune to get your bearings", "target": "p-dune",
+          {"text": "Climb the dune first — see the whole village before you choose", "target": "p-dune",
            "effects": [{"set_flag": "climbed_dune", "value": True}]},
-      ], refs=["e-keeper-tomas", "e-drowned-chapel"])
+      ], refs=["e-keeper-tomas", "e-drowned-chapel", "e-fire-event"])
 
     p("p-fire-question", "The Ferryman's Account",
       '''Tomas stops. Looks at you like you've asked him to name the color of the water.
@@ -181,6 +185,8 @@ Someone lives here. Or something.''',
            "world_refs": ["e-wren"]},
           {"text": "Press on to the chapel", "target": "p-chapel-approach",
            "effects": []},
+          {"text": "Take the heron path across the marsh at dusk", "target": "p-marsh-crossing",
+           "effects": [], "world_refs": ["e-marsh"]},
       ], refs=["e-marsh"])
 
     p("p-wren-house", "The Gull-Keeper",
@@ -200,6 +206,10 @@ She looks at you now. Sharp. Twelve, maybe. Unimpressed.
           {"text": "Ask about the feathers — why keep them?", "target": "p-wren-feathers",
            "effects": [{"set_flag": "asked_wren_feathers", "value": True}],
            "world_refs": ["e-wren", "e-lida"]},
+          {"text": "Ask about the bones she keeps", "target": "p-wren-bones",
+           "effects": [], "world_refs": ["e-wren"]},
+          {"text": "Show her the ledger from the altar", "target": "p-wren-reads-ledger",
+           "effects": [{"set_flag": "seeking_maren", "value": True}], "world_refs": ["e-wren"]},
           {"text": "Ask about the chapel — is it safe?", "target": "p-wren-chapel",
            "effects": [{"set_flag": "asked_wren_chapel", "value": True}],
            "world_refs": ["e-drowned-chapel"]},
@@ -254,6 +264,8 @@ She shrugs.
           {"text": "Ask Wren to come with you", "target": "p-wren-joins",
            "effects": [{"set_flag": "wren_companion", "value": True}],
            "world_refs": ["e-wren"]},
+          {"text": "Ask about the holdouts — the fourth name", "target": "p-wren-holdouts",
+           "effects": [], "world_refs": ["e-wren"]},
           {"text": "Head to the chapel", "target": "p-chapel-approach",
            "effects": []},
       ], refs=["e-wren", "e-maren"])
@@ -265,6 +277,8 @@ She moves like she belongs in the mud — sure-footed, reading the water. At the
 
 "The records room is dry because Ezra made it dry. He wanted it dry. The marsh respects desire. That's the whole secret, census-taker. The marsh is just a record that learned to eat. Want what it wants and it'll keep you."''',
       choices=[
+          {"text": "Show her Ezra's book — see what she makes of it", "target": "p-wren-book",
+           "effects": [], "world_refs": ["e-wren", "e-census-ledger"]},
           {"text": "Enter the chapel together", "target": "p-chapel-approach",
            "effects": [{"set_flag": "wren_at_chapel", "value": True}],
            "world_refs": ["e-wren", "e-drowned-chapel"]},
@@ -349,6 +363,9 @@ He looks at you. His eyes are the color of the water.
           {"text": "Both. You want both stories.", "target": "p-tomas-both",
            "effects": [{"set_flag": "pressed_tomas", "value": True}],
            "world_refs": ["e-keeper-tomas"]},
+          {"text": "Ask about Maren — what did she burn?", "target": "p-tomas-maren",
+           "effects": [{"set_flag": "seeking_maren", "value": True}],
+           "world_refs": ["e-maren"]},
       ], refs=["e-keeper-tomas"])
 
     p("p-tomas-marsh-story", "Tomas on the Marsh",
@@ -442,6 +459,8 @@ The door is locked. Or it isn't. From here you can't tell which is worse.''',
           {"text": "Look for another way in", "target": "p-chapel-window",
            "effects": [{"set_flag": "used_window", "value": True}],
            "world_refs": ["e-drowned-chapel"]},
+          {"text": "Press your face to the window first — see what waits inside", "target": "p-window-ledger",
+           "effects": [], "world_refs": ["e-census-ledger"]},
           {"text": "Call out — someone might be inside", "target": "p-chapel-call",
            "effects": [{"set_flag": "called_out", "value": True}]},
       ], refs=["e-drowned-chapel"])
@@ -518,6 +537,8 @@ From the shelves, a whisper: *File it. Complete it. Or leave it blank forever an
            "conditions": [{"flag": "has_archivist_book", "op": "has"}],
            "effects": [{"set_flag": "filed_self", "value": True}, {"set_flag": "completed_census", "value": True}],
            "world_refs": ["e-census-ledger", "e-archivist"]},
+          {"text": "Stay the night. Wait for the marsh to show itself.", "target": "p-watch-night",
+           "effects": []},
       ], refs=["e-archivist", "e-census-ledger", "e-drowned-chapel"])
 
     p("p-find-ezra", "Reading the Archivist",
@@ -540,7 +561,7 @@ The blank third name in the census is yours. And now you know what filing it mea
            "world_refs": ["e-census-ledger"]},
       ], refs=["e-archivist", "e-census-ledger"])
 
-    p("p-meet-maren", "Maren on the Flats",
+    p("p-meet-maren", "The Woman on the Flats",
       '''Maren is on the flats when you find her — knee-deep in the marsh, collecting what it gives back. A bottle. A bone. A child's toy. She files each one in a waterproof satchel without looking.
 
 "You're the census-taker." She doesn't stop working. "Ezra's replacement. Or his completion. Depending on how this goes."
@@ -638,6 +659,9 @@ She presses the page into your hands.
           {"text": "File yourself. Be kept.", "target": "p-end-filing",
            "effects": [{"set_flag": "filed_self", "value": True}, {"set_flag": "completed_census", "value": True}],
            "world_refs": ["e-census-ledger"]},
+          {"text": "Burn the book here. Give Ezra an ending, not a shelf.", "target": "p-burn-book",
+           "effects": [{"set_flag": "burned_prophecy", "value": True}],
+           "world_refs": ["e-archivist", "e-census-ledger"]},
       ], refs=["e-maren", "e-census-ledger"])
 
     p("p-maren-book-content", "What Ezra's Book Says",
@@ -1493,6 +1517,16 @@ She spreads the papers on the floor — charts, tide tables, a map of Brinehaven
                   ],
                   "target": "p-end-counting",
                   "text": "Count Tomas and Maren and leave. Two names. The steeple is the third."
+            },
+            {
+                  "effects": [
+                        {
+                              "set_flag": "fled_flood",
+                              "value": True
+                        }
+                  ],
+                  "target": "p-ferry-return",
+                  "text": "Take the boat. Now. Before the channel floods."
             }
       ],
      refs=["e-maren", "e-archivist", "e-census-ledger"])

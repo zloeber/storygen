@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .core import load_passages
+from .continuity import check_continuity
+from .core import load_passages, load_story
 
 
 @dataclass
@@ -180,5 +182,24 @@ def validate_story(world_path: Path, story_id: str) -> ValidationReport:
                     f"Passage '{pid}' world_ref '{ref}' doesn't match expected prefix",
                     passage_id=pid,
                 ))
+
+    # Prose continuity: unestablished nouns in choices, convergent siblings.
+    try:
+        story = load_story(world_path, story_id)
+        entity_labels: dict[str, str] = {}
+        for eid in story.get("world_entity_ids", []):
+            epath = world_path / "entities" / f"{eid}.json"
+            if epath.exists():
+                data = json.loads(epath.read_text())
+                label = data.get("label", eid)
+                aliases = data.get("aliases") or []
+                entity_labels[eid] = f"{label} {' '.join(aliases)}".strip()
+    except Exception:
+        entity_labels = {}
+    continuity = check_continuity(passages, story_id, entity_labels=entity_labels)
+    for issue in continuity.issues:
+        report.issues.append(ValidationIssue(
+            issue.severity, issue.code, issue.message, passage_id=issue.passage_id,
+        ))
 
     return report

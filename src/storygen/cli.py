@@ -22,6 +22,7 @@ from .core import (
 )
 from .lint import lint_twee
 from .playtest import run_personality_suite, run_playtest
+from .recipes import run_recipe
 from .validate import validate_story
 
 
@@ -182,6 +183,15 @@ def cmd_graph(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_recipe(args: argparse.Namespace) -> int:
+    world_path = Path(args.world)
+    beats = json.loads(args.beats) if args.beats else None
+    inputs = {"beats": beats} if beats else {}
+    result = run_recipe(world_path, args.recipe_id, args.story_id, inputs)
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="storygen", description="Worldgen-powered narrative engine"
@@ -268,6 +278,19 @@ def main() -> int:
     p_graph.add_argument("world")
     p_graph.add_argument("story_id")
     p_graph.set_defaults(func=cmd_graph)
+
+    # recipe
+    p_recipe = sub.add_parser(
+        "recipe", help="Run a story recipe (story.context|story.outline|story.passage)"
+    )
+    p_recipe.add_argument("world")
+    p_recipe.add_argument("story_id")
+    p_recipe.add_argument(
+        "recipe_id",
+        choices=["story.context", "story.outline", "story.passage"],
+    )
+    p_recipe.add_argument("--beats", help="JSON array of beats for story.outline")
+    p_recipe.set_defaults(func=cmd_recipe)
 
     args = parser.parse_args()
     return args.func(args)

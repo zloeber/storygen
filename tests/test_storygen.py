@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -590,3 +591,147 @@ Second.
         twee_path = compile_twee(story_with_passages, "test-story")
         report = lint_twee(twee_path)
         assert report.ok, f"Lint errors: {[i.message for i in report.errors]}"
+
+
+class TestStoryRecipes:
+    """Tests for story.context / story.outline / story.passage recipes."""
+
+    def _make_world_with_entities(self, tmp_path: Path) -> Path:
+        w = tmp_path / "recipe-world"
+        w.mkdir()
+        write_json(w / "world.json", {
+            "id": "recipe-world",
+            "kind": "World",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "status": "active",
+            "name": "Recipe World",
+            "description": "World for recipe tests",
+        })
+        for d in ["entities", "assertions", "evidence", "relationships",
+                  "contexts", "proposals", "recipes/definitions",
+                  "stories/test-story/passages", "stories/test-story/playthroughs",
+                  "stories/test-story/build"]:
+            (w / d).mkdir(parents=True, exist_ok=True)
+        write_json(w / "entities" / "e-tomas.json", {
+            "id": "e-tomas", "kind": "Entity", "contract_version": "1.0.0",
+            "created_at": utc_now(), "status": "accepted",
+            "entity_type": "character", "label": "Tomas",
+            "description": "The ferryman",
+        })
+        write_json(w / "entities" / "e-chapel.json", {
+            "id": "e-chapel", "kind": "Entity", "contract_version": "1.0.0",
+            "created_at": utc_now(), "status": "accepted",
+            "entity_type": "location", "label": "Drowned Chapel",
+            "description": "A sunken chapel",
+        })
+        write_json(w / "stories" / "test-story" / "story.json", {
+            "id": "test-story", "kind": "Story", "contract_version": "1.0.0",
+            "created_at": utc_now(), "status": "draft",
+            "title": "Test Story", "premise": "A census worker arrives.",
+            "themes": [], "world_entity_ids": ["e-tomas", "e-chapel"],
+            "target_format": "sugarcube-2", "start_passage_id": None,
+        })
+        return w
+
+    def test_story_context(self, tmp_path: Path):
+        from storygen.recipes import run_story_context
+
+        w = self._make_world_with_entities(tmp_path)
+        result = run_story_context(w, "test-story")
+        assert result["context_id"]
+        assert (w / "contexts" / f"{result['context_id']}.json").exists()
+        story = json.loads((w / "stories" / "test-story" / "story.json").read_text())
+        assert story["context_recipe"]["context_id"] == result["context_id"]
+        # execution recorded
+        execs = list((w / "stories" / "test-story" / "recipes" / "executions").glob("*.json"))
+        assert len(execs) == 1
+
+    def test_story_outline_scaffold(self, tmp_path: Path):
+        from storygen.recipes import run_story_outline
+
+        w = self._make_world_with_entities(tmp_path)
+        result = run_story_outline(w, "test-story")
+        assert result["beat_count"] == 4
+        proposal_file = w / "proposals" / f"{result['proposal_id']}.json"
+        assert proposal_file.exists()
+        proposal = json.loads(proposal_file.read_text())
+        assert proposal["kind"] == "Proposal"
+        assert proposal["status"] == "proposed"
+        assert len(proposal["body"]["beats"]) == 4
+        # story record updated
+        story = json.loads((w / "stories" / "test-story" / "story.json").read_text())
+        assert story["outline_recipe"]["proposal_id"] == result["proposal_id"]
+
+    def test_story_outline_custom_beats(self, tmp_path: Path):
+        from storygen.recipes import run_story_outline
+
+        w = self._make_world_with_entities(tmp_path)
+        beats = [
+            {"title": "Opening", "summary": "Arrival.", "world_refs": ["e-tomas"]},
+            {"title": "Closing", "summary": "End.", "world_refs": ["e-chapel"]},
+        ]
+        result = run_story_outline(w, "test-story", beats=beats)
+        assert result["beat_count"] == 2
+
+    def test_story_outline_unknown_entity(self, tmp_path: Path):
+        from storygen.recipes import run_story_outline
+
+        w = self._make_world_with_entities(tmp_path)
+        with pytest.raises(ValueError, match="unknown world entities"):
+            run_story_outline(w, "test-story", beats=[
+                {"title": "X", "summary": "y", "world_refs": ["e-nonexistent"]},
+            ])
+
+    def test_story_passage_requires_outline(self, tmp_path: Path):
+        from storygen.recipes import run_story_passages
+
+        w = self._make_world_with_entities(tmp_path)
+        with pytest.raises(ValueError, match="no outline"):
+            run_story_passages(w, "test-story")
+
+    def test_story_passage_generates_from_beats(self, tmp_path: Path):
+        from storygen.recipes import run_story_outline, run_story_passages
+
+        w = self._make_world_with_entities(tmp_path)
+        run_story_outline(w, "test-story")
+        result = run_story_passages(w, "test-story")
+        assert result["count"] == 4
+        # passages exist on disk
+        pdir = w / "stories" / "test-story" / "passages"
+        files = sorted(pdir.glob("*.json"))
+        assert len(files) == 4
+        # first is start, last is ending
+        first = json.loads(files[0].read_text())
+        last = json.loads(files[-1].read_text())
+        assert first["is_start"] is True
+        assert last["is_ending"] is True
+        assert first["status"] == "proposed"
+        # chaining: first passage choices point to second
+        assert first["choices"][0]["target"] == "p-test-story-02"
+        # story record updated
+        story = json.loads((w / "stories" / "test-story" / "story.json").read_text())
+        assert story["start_passage_id"] == "p-test-story-01"
+        assert story["status"] == "writing"
+
+    def test_story_passage_idempotent(self, tmp_path: Path):
+        from storygen.recipes import run_story_outline, run_story_passages
+
+        w = self._make_world_with_entities(tmp_path)
+        run_story_outline(w, "test-story")
+        r1 = run_story_passages(w, "test-story")
+        r2 = run_story_passages(w, "test-story")
+        assert r1["passage_ids"] == r2["passage_ids"]
+        pdir = w / "stories" / "test-story" / "passages"
+        assert len(list(pdir.glob("*.json"))) == 4
+
+    def test_recipe_catalog_written(self, tmp_path: Path):
+        from storygen.recipes import ensure_story_recipe_catalog
+
+        w = self._make_world_with_entities(tmp_path)
+        ensure_story_recipe_catalog(w, "test-story")
+        defs = sorted((w / "recipes" / "definitions").glob("story.*.json"))
+        assert len(defs) == 3
+        for d in defs:
+            data = json.loads(d.read_text())
+            assert data["implementation_status"] == "implemented"

@@ -1,0 +1,329 @@
+"""Tests for storygen core, validate, compile, and playtest."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from storygen.compile import compile_twee, _compile_condition, _compile_effects, _escape_twee
+from storygen.core import (
+    build_graph,
+    load_passages,
+    load_story,
+    save_passage,
+    save_story,
+    stable_id,
+    story_dir,
+    utc_now,
+    write_json,
+)
+from storygen.playtest import (
+    PlaytestState,
+    _apply_effects,
+    _eval_condition,
+    run_playtest,
+    run_personality_suite,
+    STRATEGIES,
+)
+from storygen.validate import validate_story
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> Path:
+    """Create a minimal world package with a story."""
+    w = tmp_path / "world"
+    w.mkdir()
+    write_json(w / "world.json", {
+        "id": "test-world",
+        "kind": "World",
+        "contract_version": "1.0.0",
+        "created_at": utc_now(),
+        "status": "active",
+        "name": "Test World",
+        "description": "A test world",
+    })
+    (w / "stories" / "test-story").mkdir(parents=True)
+    write_json(w / "stories" / "test-story" / "story.json", {
+        "id": "test-story",
+        "kind": "Story",
+        "contract_version": "1.0.0",
+        "created_at": utc_now(),
+        "status": "draft",
+        "title": "Test Story",
+        "premise": "A test premise",
+        "themes": [],
+        "world_entity_ids": [],
+        "target_format": "sugarcube-2",
+        "start_passage_id": None,
+    })
+    (w / "stories" / "test-story" / "passages").mkdir()
+    (w / "stories" / "test-story" / "playthroughs").mkdir()
+    (w / "stories" / "test-story" / "build").mkdir()
+    return w
+
+
+@pytest.fixture
+def story_with_passages(world: Path) -> Path:
+    """World with a minimal playable story: start -> middle -> ending."""
+    spath = world / "stories" / "test-story"
+
+    # Start
+    write_json(spath / "passages" / "p-start.json", {
+        "id": "p-start",
+        "kind": "Passage",
+        "contract_version": "1.0.0",
+        "created_at": utc_now(),
+        "story_id": "test-story",
+        "status": "accepted",
+        "title": "Start",
+        "body_markdown": "You begin.",
+        "is_start": True,
+        "is_ending": False,
+        "choices": [
+            {"text": "Go left", "target": "p-left", "effects": [{"set_flag": "went_left", "value": True}]},
+            {"text": "Go right", "target": "p-right", "effects": [{"set_flag": "went_right", "value": True}]},
+        ],
+    })
+
+    # Left branch
+    write_json(spath / "passages" / "p-left.json", {
+        "id": "p-left",
+        "kind": "Passage",
+        "contract_version": "1.0.0",
+        "created_at": utc_now(),
+        "story_id": "test-story",
+        "status": "accepted",
+        "title": "Left Path",
+        "body_markdown": "You went left.",
+        "is_start": False,
+        "is_ending": False,
+        "choices": [
+            {"text": "Continue", "target": "p-ending-left", "effects": [{"add_item": "left_token"}]},
+        ],
+    })
+
+    # Right branch
+    write_json(spath / "passages" / "p-right.json", {
+        "id": "p-right",
+        "kind": "Passage",
+        "contract_version": "1.0.0",
+        "created_at": utc_now(),
+        "story_id": "test-story",
+        "status": "accepted",
+        "title": "Right Path",
+        "body_markdown": "You went right.",
+        "is_start": False,
+        "is_ending": False,
+        "choices": [
+            {"text": "Continue", "target": "p-ending-right", "effects": [{"add_item": "right_token"}]},
+        ],
+    })
+
+    # Endings
+    write_json(spath / "passages" / "p-ending-left.json", {
+        "id": "p-ending-left",
+        "kind": "Passage",
+        "contract_version": "1.0.0",
+        "created_at": utc_now(),
+        "story_id": "test-story",
+        "status": "accepted",
+        "title": "Left Ending",
+        "body_markdown": "The left ending.",
+        "is_start": False,
+        "is_ending": True,
+        "choices": [],
+    })
+
+    write_json(spath / "passages" / "p-ending-right.json", {
+        "id": "p-ending-right",
+        "kind": "Passage",
+        "contract_version": "1.0.0",
+        "created_at": utc_now(),
+        "story_id": "test-story",
+        "status": "accepted",
+        "title": "Right Ending",
+        "body_markdown": "The right ending.",
+        "is_start": False,
+        "is_ending": True,
+        "choices": [],
+    })
+
+    # Update story
+    story = load_story(world, "test-story")
+    story["start_passage_id"] = "p-start"
+    story["status"] = "writing"
+    save_story(world, story)
+
+    return world
+
+
+class TestCore:
+    def test_stable_id_format(self):
+        sid = stable_id("p")
+        assert sid.startswith("p-")
+        assert len(sid) == 14  # p- + 12 hex
+
+    def test_load_save_story(self, world: Path):
+        story = load_story(world, "test-story")
+        assert story["title"] == "Test Story"
+        story["title"] = "Renamed"
+        save_story(world, story)
+        assert load_story(world, "test-story")["title"] == "Renamed"
+
+    def test_load_passages(self, story_with_passages: Path):
+        passages = load_passages(story_with_passages / "stories" / "test-story")
+        assert len(passages) == 5
+        assert "p-start" in passages
+        assert passages["p-start"]["is_start"] is True
+
+    def test_build_graph(self, story_with_passages: Path):
+        spath = story_with_passages / "stories" / "test-story"
+        graph = build_graph(spath)
+        assert graph["start_passage_id"] == "p-start"
+        assert graph["passage_count"] == 5
+        assert "p-start" in graph["reachable"]
+        assert "p-ending-left" in graph["reachable"]
+        assert "p-ending-right" in graph["reachable"]
+        assert len(graph["endings"]) == 2
+        assert len(graph["edges"]) == 4  # 2 from start, 1 from each branch
+
+
+class TestValidate:
+    def test_valid_story(self, story_with_passages: Path):
+        report = validate_story(story_with_passages, "test-story")
+        assert report.ok
+        assert len(report.errors) == 0
+
+    def test_dangling_target(self, world: Path):
+        spath = world / "stories" / "test-story"
+        write_json(spath / "passages" / "p-start.json", {
+            "id": "p-start",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Start",
+            "body_markdown": "Start.",
+            "is_start": True,
+            "is_ending": False,
+            "choices": [{"text": "Nowhere", "target": "p-nonexistent"}],
+        })
+        report = validate_story(world, "test-story")
+        assert not report.ok
+        assert any(i.code == "dangling_target" for i in report.errors)
+
+    def test_no_start(self, world: Path):
+        spath = world / "stories" / "test-story"
+        write_json(spath / "passages" / "p-orphan.json", {
+            "id": "p-orphan",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Orphan",
+            "body_markdown": "Orphan.",
+            "is_start": False,
+            "is_ending": False,
+            "choices": [],
+        })
+        report = validate_story(world, "test-story")
+        assert any(i.code == "no_start" for i in report.errors)
+
+    def test_undeclared_flag(self, world: Path):
+        spath = world / "stories" / "test-story"
+        write_json(spath / "passages" / "p-start.json", {
+            "id": "p-start",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Start",
+            "body_markdown": "Start.",
+            "is_start": True,
+            "is_ending": False,
+            "choices": [
+                {"text": "A", "target": "p-end", "conditions": [{"flag": "magic_flag", "op": "is_true"}]},
+            ],
+        })
+        write_json(spath / "passages" / "p-end.json", {
+            "id": "p-end",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "End",
+            "body_markdown": "End.",
+            "is_start": False,
+            "is_ending": True,
+            "choices": [],
+        })
+        report = validate_story(world, "test-story")
+        assert any(i.code == "undeclared_flag" for i in report.warnings)
+
+
+class TestCompile:
+    def test_escape_twee(self):
+        assert _escape_twee("hello [world]") == "hello (world)"
+        assert _escape_twee("<tag>") == "(tag)"
+
+    def test_compile_condition(self):
+        assert "$flags['x']" == _compile_condition({"flag": "x", "op": "is_true"})
+        assert "!$flags['x']" == _compile_condition({"flag": "x", "op": "is_false"})
+        assert "$inventory.includes('key')" == _compile_condition({"item": "key", "op": "has"})
+
+    def test_compile_effects(self):
+        result = _compile_effects([{"set_flag": "done", "value": True}])
+        assert "$flags['done']" in result
+        assert "true" in result
+
+    def test_compile_twee(self, story_with_passages: Path):
+        twee_path = compile_twee(story_with_passages, "test-story")
+        assert twee_path.exists()
+        content = twee_path.read_text()
+        assert ":: StoryTitle" in content
+        assert ":: Start" in content
+        assert ":: Left Ending" in content
+        assert "sugarcube-2" in content
+
+
+class TestPlaytest:
+    def test_eval_condition(self):
+        state = PlaytestState(flags={"x": True}, inventory=["key"])
+        assert _eval_condition({"flag": "x", "op": "is_true"}, state)
+        assert not _eval_condition({"flag": "x", "op": "is_false"}, state)
+        assert _eval_condition({"item": "key", "op": "has"}, state)
+        assert not _eval_condition({"item": "sword", "op": "has"}, state)
+
+    def test_apply_effects(self):
+        state = PlaytestState()
+        _apply_effects([
+            {"set_flag": "done", "value": True},
+            {"add_item": "torch"},
+            {"set_rel": {"character": "npc", "trait": "trust", "delta": 2}},
+        ], state)
+        assert state.flags["done"] is True
+        assert "torch" in state.inventory
+        assert state.relationships["npc"]["trust"] == 2
+
+    def test_run_playtest(self, story_with_passages: Path):
+        result = run_playtest(story_with_passages, "test-story", personality="exploratory", seed=1)
+        assert result.ending_id in ("p-ending-left", "p-ending-right")
+        assert result.steps >= 2
+        assert result.coverage["passages_visited"] >= 3
+
+    def test_run_suite(self, story_with_passages: Path):
+        results = run_personality_suite(story_with_passages, "test-story", seed=42)
+        assert len(results) == 5
+        endings = {r.ending_id for r in results}
+        assert len(endings) >= 1  # at least one ending reached
+
+    def test_all_strategies_exist(self):
+        assert len(STRATEGIES) == 5
+        for name in ("cautious", "exploratory", "suspicious", "chaotic", "completionist"):
+            assert name in STRATEGIES

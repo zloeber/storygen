@@ -126,6 +126,27 @@ PLAYTHROUGH_SCHEMA = {
                     "choice_index": {"type": ["integer", "null"]},
                     "timestamp": {"type": "string", "format": "date-time"},
                     "state_snapshot": {"type": "object"},
+                    "rationale": {
+                        "type": "object",
+                        "properties": {
+                            "strategy": {"type": "string"},
+                            "scored_choices": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "index": {"type": "integer"},
+                                        "text": {"type": "string"},
+                                        "target": {"type": "string"},
+                                        "score": {"type": "number"},
+                                        "reasons": {"type": "array", "items": {"type": "string"}},
+                                    },
+                                },
+                            },
+                            "chosen": {"type": "integer"},
+                            "summary": {"type": "string"},
+                        },
+                    },
                 },
             },
         },

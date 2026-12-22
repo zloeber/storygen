@@ -31,10 +31,20 @@ class PlaytestResult:
 
 
 class PersonalityStrategy:
-    """Base strategy: picks choices based on state."""
+    """Base strategy: picks choices based on state, with scored rationale."""
 
     def __init__(self, seed: int | None = None):
         self.rng = random.Random(seed)
+        self.name = type(self).__name__.replace("Strategy", "").lower()
+
+    def score_choices(
+        self,
+        passage: dict[str, Any],
+        state: PlaytestState,
+        available_choices: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Score each available choice. Returns [{index, score, reasons}, ...] sorted desc."""
+        raise NotImplementedError
 
     def pick_choice(
         self,
@@ -42,34 +52,51 @@ class PersonalityStrategy:
         state: PlaytestState,
         available_choices: list[dict[str, Any]],
     ) -> int:
-        raise NotImplementedError
+        scored = self.score_choices(passage, state, available_choices)
+        return scored[0]["index"]
+
+    def _base_score(self, choice: dict[str, Any], state: PlaytestState) -> tuple[float, list[str]]:
+        """Common scoring signals shared by all strategies."""
+        score = 0.0
+        reasons = []
+        if choice.get("world_refs"):
+            score += 5
+            reasons.append(f"grounded in world records ({len(choice['world_refs'])} refs)")
+        if choice.get("effects"):
+            score += 3
+            reasons.append("has state effects")
+        if choice.get("conditions"):
+            score += 2
+            reasons.append("gated choice (state-dependent)")
+        return score, reasons
 
 
 class CautiousStrategy(PersonalityStrategy):
     """Prefers choices that test known flags/items, avoids unknown territory."""
 
-    def pick_choice(self, passage, state, available_choices):
-        # Prefer choices with conditions on known flags
-        known = []
-        unknown = []
+    def score_choices(self, passage, state, available_choices):
+        scored = []
         for i, choice in enumerate(available_choices):
+            score, reasons = self._base_score(choice, state)
             conds = choice.get("conditions", [])
             if not conds:
-                unknown.append(i)
+                score += 4
+                reasons.append("ungated — always available")
             else:
                 all_known = all(
                     (c.get("flag") in state.flags) or (c.get("item") in state.inventory)
                     for c in conds
                 )
                 if all_known:
-                    known.append(i)
+                    score += 6
+                    reasons.append("all condition prerequisites already satisfied")
                 else:
-                    unknown.append(i)
-        if known:
-            return self.rng.choice(known)
-        if unknown:
-            return self.rng.choice(unknown)
-        return 0
+                    score -= 3
+                    reasons.append("prerequisites unmet — may lead nowhere")
+            scored.append({"index": i, "score": score, "reasons": reasons,
+                           "text": choice["text"], "target": choice["target"]})
+        scored.sort(key=lambda x: (-x["score"], x["index"]))
+        return scored
 
 
 class ExploratoryStrategy(PersonalityStrategy):
@@ -79,71 +106,93 @@ class ExploratoryStrategy(PersonalityStrategy):
         super().__init__(seed)
         self.visited_targets: set[str] = set()
 
-    def pick_choice(self, passage, state, available_choices):
-        unvisited = []
-        visited = []
+    def score_choices(self, passage, state, available_choices):
+        scored = []
         for i, choice in enumerate(available_choices):
-            if choice["target"] in self.visited_targets:
-                visited.append(i)
+            score, reasons = self._base_score(choice, state)
+            if choice["target"] not in self.visited_targets:
+                score += 10
+                reasons.append("unvisited territory")
             else:
-                unvisited.append(i)
-        if unvisited:
-            return self.rng.choice(unvisited)
-        if visited:
-            return self.rng.choice(visited)
-        return 0
+                score -= 2
+                reasons.append("already visited")
+            scored.append({"index": i, "score": score, "reasons": reasons,
+                           "text": choice["text"], "target": choice["target"]})
+        scored.sort(key=lambda x: (-x["score"], self.rng.random()))
+        return scored
 
 
 class SuspiciousStrategy(PersonalityStrategy):
     """Prefers choices that investigate, presses NPCs, looks for secrets."""
 
-    def pick_choice(self, passage, state, available_choices):
-        # Prefer choices with world_refs (investigative) or effects that set flags
-        investigative = []
-        passive = []
+    def score_choices(self, passage, state, available_choices):
+        scored = []
         for i, choice in enumerate(available_choices):
-            has_world_ref = bool(choice.get("world_refs"))
-            has_flag_effect = any("set_flag" in e for e in choice.get("effects", []))
-            if has_world_ref or has_flag_effect:
-                investigative.append(i)
-            else:
-                passive.append(i)
-        if investigative:
-            return self.rng.choice(investigative)
-        return self.rng.choice(passive) if passive else 0
+            score, reasons = self._base_score(choice, state)
+            if choice.get("world_refs"):
+                score += 6
+                reasons.append("investigative — pulls world records")
+            if any("set_flag" in e for e in choice.get("effects", [])):
+                score += 4
+                reasons.append("presses for information (sets knowledge flags)")
+            if any("set_rel" in e for e in choice.get("effects", [])):
+                score += 2
+                reasons.append("affects relationships — reveals character")
+            scored.append({"index": i, "score": score, "reasons": reasons,
+                           "text": choice["text"], "target": choice["target"]})
+        scored.sort(key=lambda x: (-x["score"], x["index"]))
+        return scored
 
 
 class ChaoticStrategy(PersonalityStrategy):
     """Random, ignores conditions mostly."""
 
-    def pick_choice(self, passage, state, available_choices):
-        return self.rng.randrange(len(available_choices))
+    def score_choices(self, passage, state, available_choices):
+        scored = []
+        for i, choice in enumerate(available_choices):
+            score = self.rng.random() * 10
+            reasons = ["random pick — no preference"]
+            scored.append({"index": i, "score": score, "reasons": reasons,
+                           "text": choice["text"], "target": choice["target"]})
+        scored.sort(key=lambda x: (-x["score"], x["index"]))
+        return scored
 
 
 class CompletionistStrategy(PersonalityStrategy):
-    """Tries to visit everything, picks choices that unlock new content."""
+    """Tries to visit everything, collects items, satisfies gates."""
 
     def __init__(self, seed=None):
         super().__init__(seed)
         self.visited_targets: set[str] = set()
 
-    def pick_choice(self, passage, state, available_choices):
-        # Prefer choices leading to unvisited passages with effects
+    def score_choices(self, passage, state, available_choices):
         scored = []
         for i, choice in enumerate(available_choices):
-            score = 0
+            score, reasons = self._base_score(choice, state)
             if choice["target"] not in self.visited_targets:
                 score += 10
-            if choice.get("effects"):
-                score += 5
+                reasons.append("unvisited passage — coverage")
+            if any("add_item" in e for e in choice.get("effects", [])):
+                score += 8
+                reasons.append("grants an item")
+            if any("set_rel" in e for e in choice.get("effects", [])):
+                score += 4
+                reasons.append("builds relationship")
             if choice.get("conditions"):
-                # Prefer choices whose conditions we can satisfy
-                for cond in choice["conditions"]:
-                    if cond.get("flag") in state.flags or cond.get("item") in state.inventory:
-                        score += 3
-            scored.append((score, i))
-        scored.sort(reverse=True)
-        return scored[0][1]
+                satisfiable = all(
+                    (c.get("flag") in state.flags) or (c.get("item") in state.inventory)
+                    for c in choice["conditions"]
+                )
+                if satisfiable:
+                    score += 5
+                    reasons.append("gate can be satisfied now")
+                else:
+                    score -= 4
+                    reasons.append("gate unsatisfiable with current state")
+            scored.append({"index": i, "score": score, "reasons": reasons,
+                           "text": choice["text"], "target": choice["target"]})
+        scored.sort(key=lambda x: (-x["score"], x["index"]))
+        return scored
 
 
 STRATEGIES = {
@@ -250,17 +299,15 @@ def run_playtest(
         if not available:
             break  # no available choices
 
-        # Pick choice
-        choice_idx = strategy.pick_choice(passage, state, available)
-        if isinstance(choice_idx, int) and 0 <= choice_idx < len(available):
-            chosen = available[choice_idx]
-        else:
-            chosen = available[0]
+        # Pick choice with rationale
+        scored = strategy.score_choices(passage, state, available)
+        choice_idx = scored[0]["index"]
+        chosen = available[choice_idx]
 
         # Apply effects
         _apply_effects(chosen.get("effects", []), state)
 
-        # Record event
+        # Record event with full reasoning rationale
         state.events.append({
             "passage_id": state.current_passage,
             "choice_index": choices.index(chosen),
@@ -269,6 +316,25 @@ def run_playtest(
                 "flags": dict(state.flags),
                 "inventory": list(state.inventory),
                 "relationships": {k: dict(v) for k, v in state.relationships.items()},
+            },
+            "rationale": {
+                "strategy": strategy.name,
+                "scored_choices": [
+                    {
+                        "index": s["index"],
+                        "text": s["text"],
+                        "target": s["target"],
+                        "score": round(s["score"], 2),
+                        "reasons": s["reasons"],
+                    }
+                    for s in scored
+                ],
+                "chosen": choice_idx,
+                "summary": (
+                    f"{strategy.name} scored {len(scored)} choices; "
+                    f"picked #{choice_idx} -> {chosen['target']} "
+                    f"(score {round(scored[0]['score'], 2)}: {', '.join(scored[0]['reasons'])})"
+                ),
             },
         })
 

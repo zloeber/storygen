@@ -282,6 +282,11 @@ class TestCompile:
         assert "$flags['done']" in result
         assert "true" in result
 
+    def test_compile_effects_item_escaping(self):
+        result = _compile_effects([{"add_item": "ezra's book"}])
+        assert "ezra\\'s book" in result
+        assert "sgAddItem" in result
+
     def test_compile_twee(self, story_with_passages: Path):
         twee_path = compile_twee(story_with_passages, "test-story")
         assert twee_path.exists()

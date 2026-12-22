@@ -17,125 +17,123 @@ SUGARCUBE_PREAMBLE = """\
 <<set $inventory to $inventory || []>>
 <<set $relationships to $relationships || {}>>
 
-/* Helper macros */
-<<macro "flag" (...args)>>
-{{(args.length === 1) ? ($flags[args[0]] || false) : ($flags[args[0]] = args[1])}}
-<</macro>>
+<<widget "sgFlag">>
+    <<if _args.length === 1>>
+        <<print $flags[_args[0]] || false>>
+    <<else>>
+        <<set $flags[_args[0]] to _args[1]>>
+    <</if>>
+<</widget>>
 
-<<macro "hasItem" (itemName)>>
-$inventory.includes(itemName)
-<</macro>>
+<<widget "sgHasItem">>
+    <<print $inventory.includes(_args[0])>>
+<</widget>>
 
-<<macro "addItem" (itemName)>>
-<<run $inventory.pushUnique(itemName)>>
-<</macro>>
+<<widget "sgAddItem">>
+    <<run $inventory.pushUnique(_args[0])>>
+<</widget>>
 
-<<macro "rel" (character, trait)>>
-($relationships[character] && $relationships[character][trait]) || 0
-<</macro>>
+<<widget "sgRel">>
+    <<print ($relationships[_args[0]] && $relationships[_args[0]][_args[1]]) || 0>>
+<</widget>>
 
-<<macro "setRel" (character, trait, delta)>>
-<<run $relationships[character] = $relationships[character] || {};
-$relationships[character][trait] = ($relationships[character][trait] || 0) + delta>>
-<</macro>>
+<<widget "sgSetRel">>
+    <<run $relationships[_args[0]] = $relationships[_args[0]] || {}>>
+    <<run $relationships[_args[0]][_args[1]] = ($relationships[_args[0]][_args[1]] || 0) + _args[2]>>
+<</widget>>
 """
 
 
 def _escape_twee(text: str) -> str:
     """Escape characters that conflict with Twee/SugarCube syntax."""
-    # Twee passage names can't contain [] or <>
     return text.replace("[", "(").replace("]", ")").replace("<", "(").replace(">", ")")
+
+
+def _sq_string(s: str) -> str:
+    """Wrap a string in SugarCube-compatible single quotes, escaping internal quotes."""
+    escaped = s.replace("\\", "\\\\").replace("'", "\\'")
+    return f"'{escaped}'"
 
 
 def _compile_condition(cond: dict[str, Any]) -> str:
     """Compile a condition dict to SugarCube <<if>> expression."""
     op = cond.get("op", "is_true")
     if "flag" in cond:
-        flag = cond["flag"]
+        flag = _sq_string(cond["flag"])
         if op == "is_true":
-            return f"$flags['{flag}']"
+            return f"$flags[{flag}]"
         elif op == "is_false":
-            return f"!$flags['{flag}']"
+            return f"!$flags[{flag}]"
         elif op == "equals":
-            return f"$flags['{flag}'] === {json.dumps(cond.get('value'))}"
+            return f"$flags[{flag}] === {json.dumps(cond.get('value'))}"
         elif op == "not_equals":
-            return f"$flags['{flag}'] !== {json.dumps(cond.get('value'))}"
+            return f"$flags[{flag}] !== {json.dumps(cond.get('value'))}"
     elif "item" in cond:
-        item = cond["item"]
+        item = _sq_string(cond["item"])
         if op == "has":
-            return f"$inventory.includes('{item}')"
+            return f"$inventory.includes({item})"
         elif op == "has_not":
-            return f"!$inventory.includes('{item}')"
+            return f"!$inventory.includes({item})"
     return "true"
 
 
 def _compile_effects(effects: list[dict[str, Any]]) -> str:
-    """Compile effects list to SugarCube macro calls."""
+    """Compile effects list to SugarCube widget calls."""
     parts = []
     for eff in effects:
         if "set_flag" in eff:
+            flag = _sq_string(eff["set_flag"])
             val = json.dumps(eff.get("value", True))
-            parts.append(f"<<set $flags['{eff['set_flag']}'] to {val}>>")
+            parts.append(f"<<set $flags[{flag}] to {val}>>")
         elif "add_item" in eff:
-            parts.append(f"<<addItem '{eff['add_item']}'>>")
+            item = _sq_string(eff["add_item"])
+            parts.append(f"<<sgAddItem {item}>>")
         elif "remove_item" in eff:
-            parts.append(f"<<run $inventory.remove('{eff['remove_item']}')>>")
+            item = _sq_string(eff["remove_item"])
+            parts.append(f"<<run $inventory.remove({item})>>")
         elif "set_rel" in eff:
             rel = eff["set_rel"]
-            parts.append(
-                f"<<setRel '{rel['character']}' '{rel['trait']}' {rel.get('delta', 1)}>>"
-            )
+            char = _sq_string(rel["character"])
+            trait = _sq_string(rel["trait"])
+            delta = rel.get("delta", 1)
+            parts.append(f"<<sgSetRel {char} {trait} {delta}>>")
     return " ".join(parts)
 
 
-def _compile_choice(choice: dict[str, Any]) -> str:
+def _compile_choice(choice: dict[str, Any], id_to_title: dict[str, str]) -> str:
     """Compile a single choice to Twee link syntax with conditions/effects."""
-    target = _escape_twee(choice["target"])
+    target_id = choice["target"]
+    target = id_to_title.get(target_id, _escape_twee(target_id))
     text = choice["text"]
     conditions = choice.get("conditions", [])
     effects = choice.get("effects", [])
 
-    link = f"[[{text}->{target}|{target}]]"
+    link = f"[[{text}->{target}]]"
 
     if not conditions and not effects:
         return link
 
-    # Build conditional link with effects
-    cond_exprs = []
-    for cond in conditions:
-        cond_exprs.append(_compile_condition(cond))
-
+    cond_exprs = [_compile_condition(c) for c in conditions]
     effect_code = _compile_effects(effects)
 
     if cond_exprs:
         cond_str = " and ".join(cond_exprs)
         if effect_code:
-            return f"<<if {cond_str}>>{link} {_compile_effects(effects)}<</if>>"
+            return f"<<if {cond_str}>>{link} {effect_code}<</if>>"
         return f"<<if {cond_str}>>{link}<</if>>"
     else:
         return f"{link} {effect_code}"
 
 
 def _markdown_to_sugarcube(md: str) -> str:
-    """Convert markdown to SugarCube-compatible text.
-
-    SugarCube uses its own wiki markup, but handles basic markdown-ish things:
-    - **bold** -> **bold** (same)
-    - *italic* -> ''italic''
-    - `code` -> @@code@@
-    - Links [[text->target]] pass through
-    - Paragraphs separated by blank lines
-    """
+    """Convert markdown to SugarCube-compatible text."""
     lines = md.split("\n")
     out = []
     for line in lines:
-        # Preserve existing SugarCube links and macros
         if line.strip().startswith("[[") or line.strip().startswith("<<"):
             out.append(line)
             continue
-        # Convert markdown italic to SugarCube ''
         line = re.sub(r"\*([^*]+)\*", r"''\1''", line)
-        # Convert markdown code to SugarCube @@
         line = re.sub(r"`([^`]+)`", r"@@\1@@", line)
         out.append(line)
     return "\n".join(out)
@@ -147,12 +145,13 @@ def compile_twee(world_path: Path, story_id: str) -> Path:
     story = load_story(world_path, story_id)
     passages = load_passages(story_path)
 
-    # Filter to accepted passages only
     accepted = {pid: p for pid, p in passages.items() if p["status"] == "accepted"}
     if not accepted:
         raise ValueError(f"No accepted passages in story '{story_id}'")
 
-    # Generate IFID
+    # Build id→title map for link resolution
+    id_to_title = {pid: _escape_twee(p["title"]) for pid, p in accepted.items()}
+
     ifid = str(uuid.uuid4())
 
     lines = []
@@ -163,7 +162,10 @@ def compile_twee(world_path: Path, story_id: str) -> Path:
     lines.append(json.dumps({
         "ifid": ifid,
         "format": "sugarcube-2",
-        "start": next((p["title"] for p in accepted.values() if p.get("is_start")), None),
+        "start": id_to_title.get(
+            next((pid for pid, p in accepted.items() if p.get("is_start")), ""),
+            None
+        ),
     }))
     lines.append("")
 
@@ -194,9 +196,8 @@ def compile_twee(world_path: Path, story_id: str) -> Path:
         lines.append(_markdown_to_sugarcube(p["body_markdown"]))
         lines.append("")
 
-        # Compile choices
         for choice in p.get("choices", []):
-            lines.append(_compile_choice(choice))
+            lines.append(_compile_choice(choice, id_to_title))
         lines.append("")
 
     twee_path = story_path / "build" / "story.twee"
@@ -226,7 +227,6 @@ def compile_html(world_path: Path, story_id: str, tweego_path: str = "tweego") -
     if result.returncode != 0:
         raise RuntimeError(f"tweego failed:\n{result.stderr}\n{result.stdout}")
 
-    # Update story status
     story = load_story(world_path, story_id)
     story["status"] = "compiled"
     write_json(story_path / "story.json", story)

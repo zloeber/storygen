@@ -1,6 +1,11 @@
 # Storygen
 
+[![GitHub Pages](https://img.shields.io/badge/docs-zloeber.github.io%2Fstorygen-blue)](https://zloeber.github.io/storygen/)
+[![Play The Salt Marsh](https://img.shields.io/badge/▶_play-The_Salt_Marsh-green)](https://zloeber.github.io/storygen/salt-marsh/story.html)
+
 Narrative universe engine: Worldgen-powered branching interactive fiction.
+
+**[Documentation](https://zloeber.github.io/storygen/)** · **[▶ Play The Salt Marsh](https://zloeber.github.io/storygen/salt-marsh/story.html)** · **[Worldgen](https://github.com/zloeber/worldgen)**
 
 Storygen turns Worldgen world packages into playable interactive fiction. Stories live as first-class artifacts nested inside world packages, with their own record types, provenance, playthrough state, and recipe execution history. The first output target is Twine 2 / SugarCube 2 / Twee 3; the architecture is format-agnostic.
 

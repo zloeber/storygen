@@ -66,14 +66,23 @@ uv run storygen playtest ./my-world/stories/salt-marsh --personality cautious
 
 ## Relationship to Worldgen
 
-Storygen is a consumer of Worldgen's record substrate. It adds:
+Storygen is a consumer of [Worldgen](https://github.com/zloeber/worldgen)'s record substrate. It adds:
 - Three new record kinds (Story, Passage, Playthrough) under `stories/`
 - A deterministic passage graph validator
 - A Twee 3 emitter + SugarCube runtime preamble
-- A playtest runner with personality strategies
+- A deterministic Twee artifact linter (catches undefined widgets, dangling links, unbalanced macros before runtime)
+- A playtest runner with five personality strategies (cautious, exploratory, suspicious, chaotic, completionist)
 
 It does not replace Worldgen's ingestion, reconciliation, or navigation. Stories reference world entities; worldgen remains the source of canonical truth.
 
+The full architectural rationale — why stories fit Worldgen's model, the record design, the recipe workflow, and the roadmap — lives in the [Narrative Universe Engine exploration report](https://zloeber.github.io/worldgen/development/exploration-narrative-universe-engine/).
+
+## Example: The Salt Marsh
+
+A complete 52-passage choose-your-own-adventure built with the engine: a census worker arrives in a drowning village where an Archivist filed himself into the parish records and the marsh keeps what it's given. Seven endings, state-gated branches, relationship tracking, and a deterministic playtest suite. Build scripts in `scripts/build_salt_marsh_v2.py`; agent playtest reports in `docs/`.
+
 ## Status
 
-Phase 0 complete (tweego toolchain verified). Phase 1 in progress (record schemas + CLI).
+- **Engine:** complete. Record schemas, graph builder, validator, Twee/SugarCube compiler, artifact linter, playtest engine, CLI (`init`, `show`, `add-passage`, `accept-all`, `validate`, `compile`, `lint`, `playtest`, `graph`). 25 tests passing.
+- **Content:** The Salt Marsh v2 (52 passages, 7 endings). Agent playtested across three runs; report in `docs/playtest-report-salt-marsh-v2.md`.
+- **Next:** worldgen record-kind integration, model-assisted generation recipes (`story.context`, `story.outline`, `story.passage`), headless-browser artifact validation.

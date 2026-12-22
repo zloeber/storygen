@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-from storygen.compile import compile_twee, _compile_condition, _compile_effects, _escape_twee
+from storygen.compile import _compile_condition, _compile_effects, _escape_twee, compile_twee
 from storygen.core import (
     build_graph,
     load_passages,
@@ -15,18 +14,17 @@ from storygen.core import (
     save_passage,
     save_story,
     stable_id,
-    story_dir,
     utc_now,
     write_json,
 )
 from storygen.lint import lint_twee
 from storygen.playtest import (
+    STRATEGIES,
     PlaytestState,
     _apply_effects,
     _eval_condition,
-    run_playtest,
     run_personality_suite,
-    STRATEGIES,
+    run_playtest,
 )
 from storygen.validate import validate_story
 
@@ -83,8 +81,16 @@ def story_with_passages(world: Path) -> Path:
         "is_start": True,
         "is_ending": False,
         "choices": [
-            {"text": "Go left", "target": "p-left", "effects": [{"set_flag": "went_left", "value": True}]},
-            {"text": "Go right", "target": "p-right", "effects": [{"set_flag": "went_right", "value": True}]},
+            {
+                "text": "Go left",
+                "target": "p-left",
+                "effects": [{"set_flag": "went_left", "value": True}],
+            },
+            {
+                "text": "Go right",
+                "target": "p-right",
+                "effects": [{"set_flag": "went_right", "value": True}],
+            },
         ],
     })
 
@@ -101,7 +107,11 @@ def story_with_passages(world: Path) -> Path:
         "is_start": False,
         "is_ending": False,
         "choices": [
-            {"text": "Continue", "target": "p-ending-left", "effects": [{"add_item": "left_token"}]},
+            {
+                "text": "Continue",
+                "target": "p-ending-left",
+                "effects": [{"add_item": "left_token"}],
+            },
         ],
     })
 
@@ -118,7 +128,11 @@ def story_with_passages(world: Path) -> Path:
         "is_start": False,
         "is_ending": False,
         "choices": [
-            {"text": "Continue", "target": "p-ending-right", "effects": [{"add_item": "right_token"}]},
+            {
+                "text": "Continue",
+                "target": "p-ending-right",
+                "effects": [{"add_item": "right_token"}],
+            },
         ],
     })
 
@@ -248,7 +262,11 @@ class TestValidate:
             "is_start": True,
             "is_ending": False,
             "choices": [
-                {"text": "A", "target": "p-end", "conditions": [{"flag": "magic_flag", "op": "is_true"}]},
+                {
+                    "text": "A",
+                    "target": "p-end",
+                    "conditions": [{"flag": "magic_flag", "op": "is_true"}],
+                },
             ],
         })
         write_json(spath / "passages" / "p-end.json", {
@@ -333,6 +351,134 @@ class TestPlaytest:
         assert len(STRATEGIES) == 5
         for name in ("cautious", "exploratory", "suspicious", "chaotic", "completionist"):
             assert name in STRATEGIES
+
+
+class TestWorldgenNativeLayout:
+    """storygen must consume worldgen-native flat layout: stories/<id>.json
+    + stories/passages/ + stories/playthroughs/ at world level."""
+
+    def _make_world(self, tmp_path: Path) -> Path:
+        world = tmp_path / "world"
+        (world / "stories" / "passages").mkdir(parents=True)
+        write_json(world / "stories" / "tale.json", {
+            "id": "tale",
+            "kind": "Story",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "status": "writing",
+            "title": "The Tale",
+            "premise": "Flat layout test.",
+            "start_passage_id": "p-start",
+        })
+        for pid, is_start, is_ending, choices in [
+            ("p-start", True, False, [{"text": "Go", "target": "p-end"}]),
+            ("p-end", False, True, []),
+        ]:
+            write_json(world / "stories" / "passages" / f"{pid}.json", {
+                "id": pid,
+                "kind": "Passage",
+                "contract_version": "1.0.0",
+                "created_at": utc_now(),
+                "status": "accepted",
+                "story_id": "tale",
+                "title": f"Passage {pid}",
+                "body_markdown": "Body.",
+                "is_start": is_start,
+                "is_ending": is_ending,
+                "choices": choices,
+                "world_refs": [],
+            })
+        return world
+
+    def test_load_passages_flat(self, tmp_path: Path):
+        world = self._make_world(tmp_path)
+        passages = load_passages(world / "stories" / "tale")
+        assert set(passages.keys()) == {"p-start", "p-end"}
+
+    def test_load_passages_filters_other_stories(self, tmp_path: Path):
+        world = self._make_world(tmp_path)
+        write_json(world / "stories" / "passages" / "p-other.json", {
+            "id": "p-other",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "status": "accepted",
+            "story_id": "other-story",
+            "title": "Other",
+            "body_markdown": "x",
+            "choices": [],
+        })
+        passages = load_passages(world / "stories" / "tale")
+        assert "p-other" not in passages
+        assert set(passages.keys()) == {"p-start", "p-end"}
+
+    def test_save_passage_writes_flat(self, tmp_path: Path):
+        world = self._make_world(tmp_path)
+        save_passage(world / "stories" / "tale", {
+            "id": "p-new",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "tale",
+            "title": "New",
+            "body_markdown": "y",
+            "choices": [],
+        })
+        assert (world / "stories" / "passages" / "p-new.json").exists()
+        assert not (world / "stories" / "tale" / "passages" / "p-new.json").exists()
+
+    def test_load_story_flat(self, tmp_path: Path):
+        world = self._make_world(tmp_path)
+        story = load_story(world, "tale")
+        assert story["title"] == "The Tale"
+
+    def test_save_story_flat(self, tmp_path: Path):
+        world = self._make_world(tmp_path)
+        story = load_story(world, "tale")
+        story["status"] = "compiled"
+        save_story(world, story)
+        reloaded = load_story(world, "tale")
+        assert reloaded["status"] == "compiled"
+        # No nested story.json created
+        assert not (world / "stories" / "tale" / "story.json").exists()
+
+    def test_build_graph_flat(self, tmp_path: Path):
+        world = self._make_world(tmp_path)
+        graph = build_graph(world / "stories" / "tale")
+        assert graph["story_id"] == "tale"
+        assert graph["start_passage_id"] == "p-start"
+        assert graph["passage_count"] == 2
+
+    def test_nested_layout_still_works(self, tmp_path: Path):
+        """Nested storygen layout unaffected by flat support."""
+        world = tmp_path / "world"
+        sdir = world / "stories" / "nested"
+        write_json(sdir / "story.json", {
+            "id": "nested",
+            "kind": "Story",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "status": "draft",
+            "title": "Nested",
+            "premise": "p",
+            "start_passage_id": "n-start",
+        })
+        write_json(sdir / "passages" / "n-start.json", {
+            "id": "n-start",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "status": "accepted",
+            "story_id": "nested",
+            "title": "Start",
+            "body_markdown": "b",
+            "is_start": True,
+            "choices": [],
+        })
+        passages = load_passages(sdir)
+        assert set(passages.keys()) == {"n-start"}
+        graph = build_graph(sdir)
+        assert graph["story_id"] == "nested"
 
 
 class TestLint:

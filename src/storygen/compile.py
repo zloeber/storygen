@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .core import load_passages, load_story, write_json
+from .core import load_passages, load_story, save_story
 
 SUGARCUBE_PREAMBLE = """\
 /* Storygen runtime preamble */
@@ -39,7 +39,8 @@ SUGARCUBE_PREAMBLE = """\
 
 <<widget "sgSetRel">>
     <<run if (!$relationships[_args[0]]) { $relationships[_args[0]] = {}; }>>
-    <<run $relationships[_args[0]][_args[1]] = ($relationships[_args[0]][_args[1]] || 0) + _args[2]>>
+    <<run $relationships[_args[0]][_args[1]] =
+        ($relationships[_args[0]][_args[1]] || 0) + _args[2]>>
 <</widget>>
 """
 
@@ -236,6 +237,6 @@ def compile_html(world_path: Path, story_id: str, tweego_path: str = "tweego") -
 
     story = load_story(world_path, story_id)
     story["status"] = "compiled"
-    write_json(story_path / "story.json", story)
+    save_story(world_path, story)
 
     return html_path

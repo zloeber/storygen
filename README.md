@@ -67,13 +67,22 @@ uv run storygen playtest ./my-world/stories/salt-marsh --personality cautious
 ## Relationship to Worldgen
 
 Storygen is a consumer of [Worldgen](https://github.com/zloeber/worldgen)'s record substrate. It adds:
-- Three new record kinds (Story, Passage, Playthrough) under `stories/`
+- Three new record kinds (Story, Passage, Playthrough) under `stories/` — now first-class Worldgen record kinds (worldgen PR #42)
 - A deterministic passage graph validator
 - A Twee 3 emitter + SugarCube runtime preamble
 - A deterministic Twee artifact linter (catches undefined widgets, dangling links, unbalanced macros before runtime)
-- A playtest runner with five personality strategies (cautious, exploratory, suspicious, chaotic, completionist)
+- A playtest runner with five personality strategies (cautious, exploratory, suspicious, chaotic, completionist), recording per-choice rationale (scored choices, reasons, summary) in every playthrough event
 
 It does not replace Worldgen's ingestion, reconciliation, or navigation. Stories reference world entities; worldgen remains the source of canonical truth.
+
+### Record layouts
+
+Storygen reads both layouts:
+
+- **Worldgen-native (flat):** `stories/<story-id>.json` + `stories/passages/*.json` + `stories/playthroughs/*.json` — the canonical worldgen contract. Passages are filtered by `story_id`.
+- **Storygen-native (nested):** `stories/<story-id>/{story.json, passages/, playthroughs/, build/, graph.json}` — build artifacts always live nested regardless of record layout.
+
+`init` creates the nested layout; any world package with the flat layout works without conversion.
 
 The full architectural rationale — why stories fit Worldgen's model, the record design, the recipe workflow, and the roadmap — lives in the [Narrative Universe Engine exploration report](https://zloeber.github.io/worldgen/development/exploration-narrative-universe-engine/).
 

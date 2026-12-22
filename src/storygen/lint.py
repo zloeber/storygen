@@ -139,7 +139,9 @@ def lint_twee(twee_path: Path) -> LintReport:
             data = json.loads(passages["StoryData"]["body"].strip())
             start = data.get("start")
             if not start:
-                report.issues.append(LintIssue("error", "no_start", "StoryData has no 'start' field"))
+                report.issues.append(
+                    LintIssue("error", "no_start", "StoryData has no 'start' field")
+                )
             elif start not in passages:
                 report.issues.append(LintIssue(
                     "error", "start_not_found",
@@ -205,10 +207,9 @@ def lint_twee(twee_path: Path) -> LintReport:
             ))
 
     # 7. Widget definitions should be in StoryInit or a [widget]-tagged passage
-    widget_passages = {n for n, d in passages.items() if "widget" in d["tags"]}
     for wname, wline in widgets.items():
         # Find which passage this widget is in
-        in_widget_passage = False
+        last_pname = None
         for pname, pdata in passages.items():
             if pdata["line"] <= wline:
                 last_pname = pname
@@ -248,8 +249,12 @@ def lint_twee(twee_path: Path) -> LintReport:
 
     # 10. JS method sanity in widget bodies (catch pushUnique-style errors)
     js_methods = {
-        "pushUnique": "Array.prototype.pushUnique does not exist in JS/SugarCube. Use indexOf + push.",
-        "includes": "Array.prototype.includes may not exist in older SugarCube targets. Use indexOf.",
+        "pushUnique": (
+            "Array.prototype.pushUnique does not exist in JS/SugarCube. Use indexOf + push."
+        ),
+        "includes": (
+            "Array.prototype.includes may not exist in older SugarCube targets. Use indexOf."
+        ),
     }
     for pname, pdata in passages.items():
         body = pdata["body"]

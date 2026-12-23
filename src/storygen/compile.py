@@ -18,7 +18,9 @@ SUGARCUBE_PREAMBLE = """\
 <<set $relationships to $relationships || {}>>
 
 <<widget "sgFlag">>
-    <<if _args.length === 1>>
+    <<if _args === undefined>>
+        <<print false>>
+    <<elseif _args.length === 1>>
         <<print $flags[_args[0]] || false>>
     <<else>>
         <<set $flags[_args[0]] to _args[1]>>
@@ -26,21 +28,22 @@ SUGARCUBE_PREAMBLE = """\
 <</widget>>
 
 <<widget "sgHasItem">>
-    <<print $inventory.indexOf(_args[0]) !== -1>>
+    <<print _args !== undefined && $inventory.indexOf(_args[0]) !== -1>>
 <</widget>>
 
 <<widget "sgAddItem">>
-    <<run if ($inventory.indexOf(_args[0]) === -1) { $inventory.push(_args[0]); }>>
+    <<run if (_args !== undefined && $inventory.indexOf(_args[0]) === -1) { $inventory.push(_args[0]); }>>
 <</widget>>
 
 <<widget "sgRel">>
-    <<print ($relationships[_args[0]] && $relationships[_args[0]][_args[1]]) || 0>>
+    <<print _args !== undefined && $relationships[_args[0]] && $relationships[_args[0]][_args[1]] || 0>>
 <</widget>>
 
 <<widget "sgSetRel">>
-    <<run if (!$relationships[_args[0]]) { $relationships[_args[0]] = {}; }>>
-    <<run $relationships[_args[0]][_args[1]] =
-        ($relationships[_args[0]][_args[1]] || 0) + _args[2]>>
+    <<run if (_args !== undefined) {
+        if (!$relationships[_args[0]]) { $relationships[_args[0]] = {}; }
+        $relationships[_args[0]][_args[1]] = ($relationships[_args[0]][_args[1]] || 0) + _args[2];
+    }>>
 <</widget>>
 """
 
@@ -79,7 +82,13 @@ def _compile_condition(cond: dict[str, Any]) -> str:
 
 
 def _compile_effects(effects: list[dict[str, Any]]) -> str:
-    """Compile effects list to SugarCube widget calls."""
+    """Compile effects list to inline SugarCube macros.
+
+    Effects are emitted as inline <<run>>/<<set>> rather than widget calls:
+    SugarCube 2.30 does not bind _args for widgets invoked in passage-body
+    macro position, so <<sgAddItem 'x'>> would fail with _args undefined.
+    Inline macros carry their arguments literally and always work.
+    """
     parts = []
     for eff in effects:
         if "set_flag" in eff:
@@ -88,7 +97,9 @@ def _compile_effects(effects: list[dict[str, Any]]) -> str:
             parts.append(f"<<set $flags[{flag}] to {val}>>")
         elif "add_item" in eff:
             item = _sq_string(eff["add_item"])
-            parts.append(f"<<sgAddItem {item}>>")
+            parts.append(
+                f"<<run if ($inventory.indexOf({item}) === -1) {{ $inventory.push({item}); }}>>"
+            )
         elif "remove_item" in eff:
             item = _sq_string(eff["remove_item"])
             parts.append(f"<<run $inventory.remove({item})>>")
@@ -97,7 +108,10 @@ def _compile_effects(effects: list[dict[str, Any]]) -> str:
             char = _sq_string(rel["character"])
             trait = _sq_string(rel["trait"])
             delta = rel.get("delta", 1)
-            parts.append(f"<<sgSetRel {char} {trait} {delta}>>")
+            parts.append(
+                f"<<run if (!$relationships[{char}]) {{ $relationships[{char}] = {{}}; }} "
+                f"$relationships[{char}][{trait}] = ($relationships[{char}][{trait}] || 0) + {delta}>>"
+            )
     return " ".join(parts)
 
 

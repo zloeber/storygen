@@ -305,7 +305,10 @@ class TestCompile:
     def test_compile_effects_item_escaping(self):
         result = _compile_effects([{"add_item": "ezra's book"}])
         assert "ezra\\'s book" in result
-        assert "sgAddItem" in result
+        # Inline macro, not a widget call (SC2.30 doesn't bind _args in body position)
+        assert "<<run" in result
+        assert "$inventory.push" in result
+        assert "sgAddItem" not in result
 
     def test_compile_twee(self, story_with_passages: Path):
         twee_path = compile_twee(story_with_passages, "test-story")

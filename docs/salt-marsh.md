@@ -1,6 +1,6 @@
 # The Salt Marsh
 
-A 52-passage branching interactive fiction set in **Brinehaven**, a fishing village half-swallowed by the marsh.
+A 62-passage branching interactive fiction set in **Brinehaven**, a fishing village half-swallowed by the marsh.
 
 ## The premise
 
@@ -31,12 +31,21 @@ Standalone HTML — works offline, no install. Your progress lives in the browse
 The story exists as a real Worldgen world package:
 
 - 10 entities (Tomas, Ezra, Maren, Wren, Lida, the Census Ledger, the Drowned Chapel, the Marsh, the Road Fire, the Wind's Name)
-- 52 Passage records with branching choices, conditions, effects, and `world_refs`
+- 62 Passage records with branching choices, conditions, effects, and `world_refs`
 - A Story record with `world_entity_ids` wired to the cast
+- Grounded world records: 13 evidence excerpts, 15 assertions (including a live conflict over the fire's meaning — Tomas says statement, Maren says ending), 14 relationships
 - Validated clean by `worldgen validate_world` (referential integrity enforced)
-- Agent-playtested across three runs with documented verdicts (see [Playtest Reports](playtest-report-salt-marsh-v2.md))
+- Grounded via `storygen ground` — bootstrap session, tokenizer-grounded context package, ref grounding, reconciliation proposals
+- Agent-playtested across five personalities (cautious, exploratory, suspicious, chaotic, completionist) and 10 seeds — every run terminates cleanly at the `End` terminus
 
 The build is reproducible: `scripts/build_salt_marsh_world.py` in the repo regenerates the entire world package from scratch.
+
+## Selection-path integrity
+
+The v2 graph had two invalid-selection-path classes, now caught by `storygen validate`:
+
+- **Endings with choices** — `p-leave-early` was marked an ending but carried a "The End" choice. The playtest engine stops at endings before rendering choices, so that selection path could never be taken. Fixed: story endings are now non-ending passages whose sole choice routes to the `End` terminus.
+- **Endings that are unreachable hubs** — `p-end` was a non-ending hub only reachable through dead ending choices. Fixed: `p-end` is now the terminus ending itself; all seven story endings route to it, and the validator flags any passage whose only inbound edges come from other endings.
 
 ## Agent playtest results
 
@@ -45,5 +54,6 @@ The build is reproducible: `scripts/build_salt_marsh_world.py` in the repo regen
 | v1 | suspicious | 6 | The Filed | Too short, no middle act |
 | v2 | thoughtful explorer | 10 | The Gull Keeper | Wren trust=5, burned the prophecy |
 | v2 | archivist | 6 | The Filed | Gated choice fires correctly |
+| v3 | all five personalities × 10 seeds | 6–16 | End (terminus) | Every run terminates cleanly; no dead ends |
 
 Full analysis in the [v2 playtest report](playtest-report-salt-marsh-v2.md).

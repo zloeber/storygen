@@ -1,0 +1,895 @@
+:: StoryTitle
+The Salt Marsh
+
+:: StoryData
+{"ifid": "9f25da12-a5eb-40e0-87f3-c5074c2e78f1", "format": "sugarcube-2", "start": "Arrival at Brinehaven"}
+
+:: StoryInit [widget]
+/* Storygen runtime preamble */
+<<set $flags to $flags || {}>>
+<<set $inventory to $inventory || []>>
+<<set $relationships to $relationships || {}>>
+
+<<widget "sgFlag">>
+    <<if _args === undefined>>
+        <<print false>>
+    <<elseif _args.length === 1>>
+        <<print $flags[_args[0]] || false>>
+    <<else>>
+        <<set $flags[_args[0]] to _args[1]>>
+    <</if>>
+<</widget>>
+
+<<widget "sgHasItem">>
+    <<print _args !== undefined && $inventory.indexOf(_args[0]) !== -1>>
+<</widget>>
+
+<<widget "sgAddItem">>
+    <<run if (_args !== undefined && $inventory.indexOf(_args[0]) === -1) { $inventory.push(_args[0]); }>>
+<</widget>>
+
+<<widget "sgRel">>
+    <<print _args !== undefined && $relationships[_args[0]] && $relationships[_args[0]][_args[1]] || 0>>
+<</widget>>
+
+<<widget "sgSetRel">>
+    <<run if (_args !== undefined) {
+        if (!$relationships[_args[0]]) { $relationships[_args[0]] = {}; }
+        $relationships[_args[0]][_args[1]] = ($relationships[_args[0]][_args[1]] || 0) + _args[2];
+    }>>
+<</widget>>
+
+:: Arrival at Brinehaven
+The ferryman does not offer his name. He rows you across the black water in silence, and when the hull touches the last dry stone of Brinehaven he says only: "Census." It's not a question.
+
+The village is half-swallowed. The marsh took the low streets years ago; what remains is a ridge of roofs and chimneys around what used to be a harbor. Water where streets were. Gulls where houses stood.
+
+To the north, a sand dune — the last high ground before the marsh, and the only place to see the whole village at once. To the south, across the flats, the chapel's steeple stands in standing water. The records room inside stays impossibly dry. That is the only reason anyone still comes here.
+
+And between you and the village: the burned road. Three winters ago the road ledger — two hundred years of every soul that passed through Brinehaven — went up in one night. The ferryman was the only one on the road when it burned. He hasn't said why. He hasn't said much of anything.
+
+In your case: the census. Unfinished. The third name blank. You were sent to finish it.
+
+The ferryman ties the boat and starts walking toward the chapel. The dune is behind you. The fire is between you and everything.
+
+[[Stop the ferryman — ask why he burned the road ledger->The Ferryman's Account]] <<set $flags['asked_about_fire'] to true>>
+[[Say nothing and walk to the chapel — the records are what you came for->The Drowned Chapel]] <<set $flags['went_straight_chapel'] to true>>
+[[Climb the dune first — see the whole village before you choose->The Dune Path]] <<set $flags['climbed_dune'] to true>>
+
+:: A Voice Answers
+"Hello?" Your voice echoes off water and stone. And then — from behind the door, from the dry room — a voice. Old. Paper-dry.
+
+"Come in. The marsh is waiting to be introduced."
+
+The door clicks open on its own.
+
+[[Enter->The Records Room]] <<set $flags['heard_voice'] to true>>
+
+:: Before the Tide [done]
+You wade back through the flood water, ledger held above your head. The chapel behind you fills with grey brine, patient as only water can be.
+
+The ferryman is waiting. Says nothing. Poles you to the far shore.
+
+As the ferry moves, you look back. The steeple is leaning. The chapel is half-drowned. And in the window, a light that wasn't there before — steady, patient, watching.
+
+Your ledger has three names. Tomas Kelter. Maren Voss. And the third is blank. You could fill it. You could write ''the wind'' or ''the marsh'' or ''the one who files''. Or you could leave it blank and let Brinehaven keep its third secret.
+
+The ferry reaches the far shore. The census is technically complete.
+
+Technically.
+
+[[The End->End]]
+
+:: Burning the Prophecy
+You hold the book over the tide pool and strike your lighter. Ezra's two hundred years of Brinehaven catches slow at first, then all at once — a green-white flame that lights the flats like a lighthouse.
+
+Maren watches. Doesn't help. Doesn't stop you.
+
+"He wanted to be kept," she says when it's ash. "You're giving him what he actually wanted: an ending. Not filed. Not preserved. ''Done''."
+
+The smoke rises. The wind takes it. For a moment the marsh is just weather and water and the smell of burning paper.
+
+"Now," Maren says. "You still have a census to finish. Tomas. Me. And the blank entry. The marsh will take you anyway, census-taker. It always does. The question is whether you'll go quietly or whether you'll make it loud.
+
+[[Loud. The chapel. Now.->The Drowned Chapel]] <<set $flags['burned_prophecy'] to true>>
+[[Find Tomas. Tell him what you did.->Tomas Learns]] <<set $flags['burned_prophecy'] to true>> <<set $flags['told_tomas'] to true>>
+
+:: Burning with Wren
+You build a fire on the flats using driftwood that Ezra's house left behind. Wren puts Ezra's book on top. Watches it catch.
+
+"Gulls love burning things," she says. "Best thing this beach has going for it."
+
+The book burns hot. Two hundred years of Brinehaven in one green-white flame. The gulls circle but don't land. The wind takes the smoke and carries it out to sea.
+
+When it's done, Wren digs in the ashes and finds one page survived. Your name. Still legible. Still written in Ezra's hand.
+
+"The marsh kept your entry," she says. "Even in burning. Even in ash. Your name survives."
+
+She hands you the page. "Now what? You going to let it file you? Or you going to write something else?
+
+[[Write your own entry. The chapel. Now.->The Drowned Chapel]] <<set $flags['wrote_own_entry'] to true>> <<run if ($inventory.indexOf('surviving page') === -1) { $inventory.push('surviving page'); }>>
+[[Give the page to Wren. She keeps better records.->Wren Keeps the Page]] <<set $flags['wren_has_page'] to true>> <<run if (!$relationships['wren']) { $relationships['wren'] = {}; } $relationships['wren']['trust'] = ($relationships['wren']['trust'] || 0) + 3>>
+
+:: Burying Lida
+You dig with your hands in the dune sand, behind the gull cages where Wren says the wind is honest. She holds the kelp bundle while you dig. It's quiet except for the gulls complaining about entropy.
+
+You bury the bones with no marker. No name. No record. Just sand and wind and a girl who will never be filed.
+
+Wren watches. When you're done she says, "That's the first thing anyone's done for Lida Fenn in two years. The marsh took her. You gave her back to the sand."
+
+She pulls a gull feather from her jacket. Gives it to you. "For your ledger. So the marsh knows you were here. So the wind remembers."
+
+The feather is grey and white and smells like salt and fish and something older. You put it in your pocket. It feels like a name.
+
+"Now," Wren says. "You going to the chapel? Or you going to keep burying things in my dunes?
+
+[[The chapel. Lida's bones and your blank entry.->The Drowned Chapel]] <<run if ($inventory.indexOf('Wren\'s gull feather') === -1) { $inventory.push('Wren\'s gull feather'); }>> <<set $flags['has_feather'] to true>>
+[[Find Maren. Show her what you did.->Maren on the Flats]] <<run if ($inventory.indexOf('Wren\'s gull feather') === -1) { $inventory.push('Wren\'s gull feather'); }>> <<set $flags['has_feather'] to true>> <<set $flags['seeking_maren'] to true>>
+
+:: End
+== The End ==
+
+''Thank you for playing The Salt Marsh.''
+
+''This story was generated using Storygen — a Worldgen-powered narrative engine. The world of Brinehaven, its characters, and its secrets exist as canonical records. Your playthrough is recorded. The marsh remembers.''
+
+[[Play again->Arrival at Brinehaven]]
+
+:: Ending: The Blank Entry [done]
+You leave the blank blank.
+
+You walk out of the chapel, out of Brinehaven, back across the black water to the mainland. The ferryman doesn't ask how it went. He just rows.
+
+The census stays unfinished. The marsh keeps waiting. Ezra's book stays open on the desk, your name in it, the surname blank, patient as only a record can be.
+
+Years later, you'll dream of gulls. Of a girl sorting feathers in a house the marsh half-eat. Of a wind that has no name because someone kept not saying it.
+
+The blank stays blank.
+
+And the marsh, very patiently, waits for the next census-taker.
+
+*''THE END''*
+
+
+:: Ending: The Burning [done]
+You take Ezra's book — the census, the ledger, the record of Brinehaven — and you burn it.
+
+The fire is green-white. The marsh doesn't mind. The marsh ''likes'' fire. It's how records get filed into the water, how paper becomes mud, how two hundred years of Brinehaven becomes one record that learned to eat.
+
+But this time, you're the one holding the match.
+
+The chapel groans. The records room floods. Ezra's shape in the chair dissolves — not into nothing, but into ''steam''. Into story. Into the kind of record that lives in the mouths of ferrymen and gull-keepers and the wind that finally, finally has a name because someone said it out loud as the pages turned to ash.
+
+''Brinehaven'', the wind says. And the water recedes. Just a little. Just enough.
+
+You walk out of the chapel dry. Behind you, the marsh begins, very slowly, to organize itself into something new.
+
+*''THE END''*
+
+
+:: Ending: The Counting [done]
+You file Brinehaven complete.
+
+Every name. Tomas. Ezra. Maren. Wren. Lida. The marsh. The wind. The road that burned. The chapel that stayed dry. The census that was never finished until you finished it.
+
+The blank third name takes its place in the record — not blank anymore, not yours alone, but ''Brinehaven's''. Filed. Kept. Complete.
+
+The marsh accepts it. You can feel it in the water — a settling, like a library finally shelfing its last book. The chapel dries. The gulls scatter. The wind picks up speed and somewhere in it, a name.
+
+Maren finds you on the flats the next morning. She's holding the census page — your name, surname and all.
+
+"Complete," she says. It's not a question.
+
+You nod. And for the first time since you arrived, the water is still.
+
+''Brinehaven is filed. Brinehaven is kept. Brinehaven is waiting — but now, it's waiting for someone to visit. Not to file. Just to read.''
+
+*''THE END''*
+
+
+:: Ending: The Filed [done]
+You write your name in the blank.
+
+The ink is warm. The page is dry. And as the last stroke lands, you feel yourself... spreading. Thin. Like ink on paper. Like a record finding its shelf.
+
+The Archivist's shape in the chair seems brighter. More present. As if you've given it company.
+
+Maren finds you there the next morning — or the next century, time works differently in the records room. You are indexed. You are eternal. You are Brinehaven.
+
+The marsh laps at the chapel steps. But it does not enter. A complete record is respected.
+
+''You are filed. You are kept. You are waiting.''
+
+*''THE END''*
+
+
+:: Ending: The Gull Keeper [done]
+You stay.
+
+Not because the marsh demands it. Not because Ezra's book says so. Because Wren needs someone to feed the gulls, and the gulls need someone to remember them, and Brinehaven needs a record that ''keeps'' rather than one that's kept.
+
+You take over the census. Every name, every blank, every record the marsh gives back. You and Wren, working the flats together, filing what the water returns. Bottles. Bones. Feathers. Names.
+
+Years pass. The marsh rises and recedes. The chapel stays dry. Tomas rows old men and women across the black water and tells them the fire story and the marsh story, and now you're in both, because you're part of the record.
+
+Wren grows up. She keeps the gulls. You keep the census.
+
+And on the days the wind blows right, you can hear it — the whole village, saying its own name, over and over, patient as only a record can be.
+
+''Brinehaven. Brinehaven. Brinehaven.''
+
+Filed. Kept. Waiting. But now, waiting for company.
+
+*''THE END''*
+
+
+:: Ending: The Wind's Name [done]
+You say the name.
+
+''Brinehaven.'' Out loud. In the records room, with the census open and the blank waiting and the Archivist's shape listening from the shelves.
+
+The wind stops. Every gull in Brinehaven goes silent. The water — the ever-rising, ever-patient water — stops rising.
+
+And then, slowly, it begins to recede. Not because the marsh is done. Because a nameless thing can't be filed, and now the wind has a name, and now it can be kept, and now Brinehaven can be ''complete''.
+
+You write the name in the blank. Not your surname — the wind's. ''Brinehaven.'' Third line. Filed.
+
+The Archivist's shape smiles. Or does what a record does when it's finally complete.
+
+''The wind has a name. The census is complete. Brinehaven is kept.''
+
+*''THE END''*
+
+
+:: Inside the Chapel
+The door gives with a sound like a book spine cracking. Inside: pews half-submerged, the altar island in standing water, and behind it — a door. Dry wood. Warm light under it.
+
+The records room.
+
+The water stops at the threshold like it's afraid. Like it's waiting to be invited.
+
+On the wall beside the door, someone has scratched into the stone: ''FILED. KEPT. WAITING.''
+
+[[Enter the records room->The Records Room]]
+[[Search the pews first->What the Pews Held]] <<set $flags['searched_pews'] to true>>
+
+:: Into the Marsh
+The path dissolves twice. You keep your boots dry by reading the water — where it ripples, there's stone; where it stills, there's mud. Herons watch you pass like you're the entertainment.
+
+The sunken houses are closer up close. Roofless. Skeletal. And in one of them, a light. Steady. Not a lantern — a candle, behind glass, in a window that's somehow still whole.
+
+Someone lives here. Or something.
+
+[[Go to the lit house->The Gull-Keeper]] <<set $flags['found_wren_house'] to true>>
+[[Press on to the chapel->The Drowned Chapel]]
+[[Take the heron path across the marsh at dusk->The Marsh Crossing]]
+
+:: Maren and the Four Names
+"Maren?" Wren's face closes like a door. "Maren was Ezra's apprentice. When Ezra filed himself, Maren took the four names — the ones that matter. The ferryman. The Archivist. The marsh. The wind. She keeps them in her head and won't write them down. Says paper is for the marsh to eat."
+
+She shrugs.
+
+"She's on the flats most days. Collecting what the marsh gives back. Bottles, bones, sometimes a shoe. She thinks the marsh is a librarian. It just has terrible filing standards."
+
+[[Go find Maren on the flats->Maren on the Flats]] <<set $flags['seeking_maren'] to true>>
+[[Ask Wren to come with you->Wren Comes Along]] <<set $flags['wren_companion'] to true>>
+[[Ask about the holdouts — the fourth name->Wren's Census]]
+[[Head to the chapel->The Drowned Chapel]]
+
+:: Maren Comes With You
+"Come with you?" Maren looks at you like you've asked her to jump off a cliff. Then she looks at the marsh. Then back at you.
+
+"Ezra's book is in the records room. I left it there when I— when he filed himself. It's the only thing of his I haven't burned." She hefts the door she's been pulling from the mud onto her shoulder. "Fine. I'll come. But we do it my way. The records room is dry because Ezra wanted it dry. Wanting isn't enough anymore. The marsh is taking it back, page by page, year by year."
+
+"She starts walking. You follow. "Your census book has your name in it. Ezra wrote it three winters before you arrived. The marsh has been waiting for you. The question is whether you'll make the waiting mean something or whether you'll let it mean nothing.
+
+[[Walk with her to the chapel->The Drowned Chapel]] <<set $flags['maren_ally'] to true>>
+[[Ask her what Ezra's book says about you->What Ezra's Book Says]] <<set $flags['maren_ally'] to true>>
+
+:: Maren on the Flats
+She's out there when the tide is lowest, knee-deep in grey water, pulling something from the mud. A door. An old door, from a house that isn't here anymore.
+
+She doesn't look surprised to see you. "Census-taker. Tomas send you?"
+
+She sizes your ledger, your boots, the way you hold yourself. "You want the truth about the fire. Everyone does. The truth is the fire didn't start anything. The fire ''ended'' something. Ezra marshalled every record in Brinehaven into that chapel the night the road burned. Every birth, every death, every sin. Two hundred years in one building."
+
+She hefts the door onto her shoulder. "Then he filed himself. And the marsh has been keeping him ever since."
+
+"Your ledger wants three names. I'll give you four. But you won't like the fourth.
+
+[[Give me the four names->The Four Names]] <<set $flags['maren_ally'] to true>> <<run if (!$relationships['maren']) { $relationships['maren'] = {}; } $relationships['maren']['trust'] = ($relationships['maren']['trust'] || 0) + 2>>
+[[What do you mean, filed?->What It Means to Be Filed]] <<set $flags['asked_filed'] to true>>
+[[Come with me to finish the census->Maren Comes With You]] <<set $flags['maren_ally'] to true>> <<run if (!$relationships['maren']) { $relationships['maren'] = {}; } $relationships['maren']['trust'] = ($relationships['maren']['trust'] || 0) + 1>>
+
+:: Maren's Accusation
+"Filing yourself." Maren's voice goes flat. "Of course. Ezra filed himself. Now his replacement files himself. The marsh is very pleased, census-taker. A complete record. A self-aware record. The perfect thing to eat."
+
+She steps closer. The marsh water is at her waist.
+
+"Ezra didn't file himself to be kept. He filed himself to ''keep''. To make Brinehaven complete so the marsh would respect it. There's a difference. You know that, or you wouldn't be here. So. Which are you? The record that's kept? Or the record that keeps?"
+
+[[The record that keeps. Show me how.->Maren's Alliance]] <<set $flags['maren_ally'] to true>>
+[[The record that's kept. Write the name.->Ending: The Filed]] <<set $flags['filed_self'] to true>> <<set $flags['completed_census'] to true>>
+[[Neither. I'll burn the census.->Ending: The Burning]] <<set $flags['burned_census'] to true>>
+
+:: Maren's Advice
+Maren looks at you for a long time. The marsh laps at her waist.
+
+"What I think?" She pulls a bottle from the water — green glass, intact. Sets it in your hands. "I think the marsh is a librarian with terrible filing standards. I think Ezra was right to file himself but wrong to leave the blank. I think Tomas burns things because he can't bear that the marsh already ate them. And I think Wren is the only one here who understands what keeping means."
+
+She looks at the chapel.
+
+"I think you should go to the records room. Take Ezra's book if it's there. Read what he became. And then decide if you want to be kept... or if you want to do the keeping."
+
+[[Go to the chapel records room->The Records Room]] <<set $flags['maren_sent_you'] to true>>
+[[Find Wren first — the girl who keeps gulls->The Gull-Keeper]] <<set $flags['seeking_wren'] to true>>
+
+:: Maren's Alliance
+Maren smiles. It's the first real expression you've seen from her.
+
+"Good. The record that keeps." She pulls something from her satchel — a page, torn from the census, Ezra's handwriting. Your name. The blank surname.
+
+"I've been holding this for you. Ezra gave it to me three winters ago. Said: ''When the census-taker comes, give them their name. They'll need it.''"
+
+She presses the page into your hands.
+
+"Now. You have your name, the four names, and a choice. File yourself and be kept. Or file Brinehaven complete — every name, the wind, the marsh — and ''keep'' it. The marsh respects a complete record. Make it complete and it'll respect you."
+
+[[File Brinehaven complete. Keep it all.->Ending: The Counting]] <<set $flags['keeps_brinehaven'] to true>> <<set $flags['completed_census'] to true>>
+[[File yourself. Be kept.->Ending: The Filed]] <<set $flags['filed_self'] to true>> <<set $flags['completed_census'] to true>>
+[[Burn the book here. Give Ezra an ending, not a shelf.->Burning the Prophecy]] <<set $flags['burned_prophecy'] to true>>
+
+:: Reading the Archivist
+You open Ezra's book — his ''own'' record, filed by himself. The pages are thin as skin. His life in census-format: name, birth, debts, sins, the road ledger he burned, the chapel he dried, the name he wrote for you three winters before you arrived.
+
+And at the end, in his hand: ''I am Brinehaven's record. Brinehaven is my record. When the marsh comes, we are one. Filed. Kept. Waiting.''
+
+You understand now. Ezra didn't hide from the marsh. He ''joined'' it. Became the record the marsh eats. And the marsh, respecting a complete record, left the chapel dry.
+
+The blank third name in the census is yours. And now you know what filing it means.
+
+[[Write your name. Complete the census. Become the record.->Ending: The Filed]] <<set $flags['filed_self'] to true>> <<set $flags['completed_census'] to true>>
+[[Take the book to Maren — she should decide->The Woman on the Flats]] <<set $flags['seeking_maren'] to true>>
+[[Burn the book. Some records should stay blank.->Ending: The Burning]] <<set $flags['burned_book'] to true>>
+
+:: Return on the Flood
+You run. The water is waist-deep and cold and full of things that used to be floors and walls and ceilings. The ferryman is there, pole ready, expression somewhere between pity and amusement.
+
+"Still counting?" he asks as you haul yourself into the boat.
+
+You hold up the ledger. The prophetic one. The pages have stopped turning. The final entry is in your handwriting:
+
+''"Brinehaven census, final count: three souls. Two remaining. One filed."''
+
+The ferryman looks at the ledger. Looks at you. "Third name," he says. "You going to fill it or leave it blank?"
+
+The marsh watches from the reeds. Patient. Indexed. Waiting.
+
+[[Fill it: the third name is yours, census-taker->Ending: The Filed]] <<set $flags['filed_self'] to true>> <<set $flags['completed_census'] to true>>
+[[Leave it blank. Some records stay open.->Ending: The Blank Entry]] <<set $flags['left_blank'] to true>>
+[[Fill it: the third name is the wind->Ending: The Wind's Name]] <<set $flags['named_wind'] to true>>
+
+:: The Blank Entry
+"The blank entry?" Tomas pulls a folded paper from his coat — the census page, Ezra's handwriting. He holds it to the light. There, third line: a name written in ink that hasn't faded, with a blank where the surname should be.
+
+"''Ezra wrote your full name three winters before you showed up.''" He gives it back. "First, middle, everything. Just the surname blank. Because the marsh doesn't know your surname yet. You haven't been filed. You're still... unrecorded."
+
+He looks at the water.
+
+"File it. Or don't. But know that the marsh has been holding that blank open for you. It's patient. It's very, very patient."
+
+[[Take the census page to the chapel->The Drowned Chapel]] <<set $flags['has_census_page'] to true>>
+[[Ask Tomas to row you to Maren->Maren on the Flats]] <<set $flags['seeking_maren'] to true>>
+
+:: The Book and the Gulls
+You give Ezra's book to Wren. She holds it like it's a bird she's not sure will fly.
+
+"Gulls don't read," she says. But she opens it anyway. Flips through the salt-stiff pages. Stops at the entry with your name.
+
+"Ezra wrote you into the marsh three years before you arrived." She reads it aloud: ''"The census-taker counts them, the census-taker is counted."''
+
+"Huh." She closes the book. "The marsh wrote you a schedule. You're supposed to be filed. That's the deal. You came, you counted, you got counted."
+
+She looks at you. "You can let the marsh file you. Or you can write your own entry. Or you can burn it all and let the wind decide. Those are your options, census-taker. The gulls don't care which you pick. They just nest where they nest.
+
+[[Take the book back. Go to the chapel.->The Drowned Chapel]] <<run if ($inventory.indexOf('archivist\'s book') === -1) { $inventory.push('archivist\'s book'); }>> <<set $flags['has_archivist_book'] to true>>
+[[Leave the book with Wren. She keeps better records than the marsh.->Wren Keeps the Book]] <<set $flags['wren_has_book'] to true>>
+[[Burn it together. You, Wren, the gulls, the wind.->Burning with Wren]] <<set $flags['burned_prophecy'] to true>> <<run if (!$relationships['wren']) { $relationships['wren'] = {}; } $relationships['wren']['trust'] = ($relationships['wren']['trust'] || 0) + 2>>
+
+:: The Chapel
+"The chapel?" Wren's face goes serious. "The records room is dry. Always has been. Ezra made it that way — wanted it that way. The marsh doesn't touch what's been filed properly." She taps her jar. "Same reason I keep the gulls. Filed things don't get taken. They just... wait."
+
+She looks at the chapel standing in its shallow grave of water.
+
+"Go on. File your name. Or don't. The marsh waits either way."
+
+[[Enter the chapel->The Drowned Chapel]]
+[[Ask her to come with you->Wren Comes Along]] <<set $flags['wren_companion'] to true>>
+
+:: The Child's Bones
+She leads you past the sunken houses, to where the mud goes from grey to black to something that doesn't reflect light at all. She kneels, pulls a bundle of kelp from a suction sound, and unwraps it.
+
+Bones. Small ones. A hand bone no bigger than your thumb. A rib. A skull fragment with the marrow gone long and black.
+
+"Her name was Lida Fenn," Wren says. "Seven years old. The marsh took her in the spring flood two summers ago. Her mother still comes looking. Comes every spring, rows out to the same spot, drops flowers in the water."
+
+Wren wraps the bones back in kelp. "The marsh doesn't just file adults, census-taker. It files everything. Keeps it all. Two hundred years of Brinehaven in the mud and the records and the people who stayed."
+
+She looks at you. "Your name in the ledger. Your bones in the mud someday. That's the deal. You want out, you burn it. You want to matter, you get filed. You want something in between..."
+
+She shrugs. "That's the story you write yourself.
+
+[[Take the bones to the chapel. Let Ezra file them.->The Drowned Chapel]] <<set $flags['has_child_bones'] to true>>
+[[Find Maren. She knows how to file the dead properly.->Maren on the Flats]] <<set $flags['seeking_maren'] to true>>
+[[Bury Lida yourself. Some records don't need filing.->Burying Lida]] <<set $flags['buried_lida'] to true>> <<run if (!$relationships['wren']) { $relationships['wren'] = {}; } $relationships['wren']['trust'] = ($relationships['wren']['trust'] || 0) + 3>>
+
+:: The Drowned Chapel
+The chapel stands in water up to its foundation stones. The door is oak, salt-crusted, impossibly intact. Above it, carved into the lintel: ''PARISH RECORDS — BRINEHAVEN — EST. 1743''.
+
+The water around it is flat and dark and reflects nothing. Not even the sky.
+
+The door is locked. Or it isn't. From here you can't tell which is worse.
+
+[[Force the door->Inside the Chapel]] <<set $flags['forced_chapel'] to true>>
+[[Look for another way in->The Window]] <<set $flags['used_window'] to true>>
+[[Press your face to the window first — see what waits inside->The Ledger on the Altar]]
+[[Call out — someone might be inside->A Voice Answers]] <<set $flags['called_out'] to true>>
+
+:: The Dune Path
+From the dune you can see the whole of Brinehaven: the ridge of roofs, the chapel standing in standing water, the marsh spreading out behind like a dark mirror. And among the sunken houses, something that catches the light. A lantern, maybe. Or a window that shouldn't still be intact.
+
+A path through the marsh — not a real path, just a suggestion of firm ground between the pools. Herons pick their way across it like it matters to them.
+
+The sun is going. You should decide where to go before the light goes.
+
+[[Follow the path toward the sunken houses->Into the Marsh]] <<set $flags['saw_sunken_houses'] to true>>
+[[Head for the chapel directly->The Drowned Chapel]]
+[[Go back to the beach->Arrival at Brinehaven]]
+
+:: The Echo
+Your voice goes out across the flats and comes back changed. Not an echo — an answer. In your own voice, but older, wearier:
+
+''"Census-taker. You came. You always came. The marsh gave you a path and you walked it. Now finish it. Count me. File me. Or burn it all and let the wind decide what Brinehaven becomes."''
+
+The voice fades. The light in the chapel window dims. Then brightens. Then dims again, like a heartbeat.
+
+The tide is at your knees. The door is open. The records room waits.
+
+[[Enter. Find Ezra. Finish the census.->Reading the Archivist]] <<set $flags['heard_echo'] to true>>
+[[Burn it tonight. Every page. Let the wind have Brinehaven.->Ending: The Burning]] <<set $flags['burned_records'] to true>>
+[[Leave. Count the living. Forget the filed.->Ending: The Counting]] <<set $flags['counted_living'] to true>>
+
+:: The Ferryman's Account
+Tomas stops. Looks at you like you've asked him to name the color of the water.
+
+"The fire," he says. "You want the fire story." He sits on the mooring post like he's settling in. "Every house in Brinehaven had a ledger. Every family kept one — births, deaths, debts, sins. The road ledger was the big one. Every soul that passed through, every soul that stayed. Two hundred years of Brinehaven in one book."
+
+"And you burned it?"
+
+"I burned it." He watches the water. "The winter the road burned, the census-taker — Ezra — marshalled every record into the chapel. Every sin, every debt, every name. And then he filed himself. Walked into the records room and didn't come out. The marsh took the chapel that same night. But the records room? Still dry. Still warm. Like the marsh is afraid in there."
+
+He stands. "That's the fire story. The marsh story is longer. And meaner. Your choice, census-taker."
+
+[[Ask about the marsh story->Tomas on the Marsh]] <<set $flags['pressed_tomas'] to true>>
+[[Ask about Ezra — what happened to the Archivist->What Happened to Ezra]] <<set $flags['asked_about_ezra'] to true>>
+[[Head to the chapel yourself->The Drowned Chapel]]
+
+:: The Four Names
+Maren closes her eyes. When she speaks, her voice has the rhythm of something recited.
+
+"''Tomas.'' The ferryman who burns what the marsh has already eaten. Guilt is a record that won't stay filed."
+
+"''Ezra.'' The Archivist who filed himself because a complete record is the only thing the marsh respects. He is Brinehaven's memory. Brinehaven is his archive."
+
+"''The marsh.'' A record that learned to eat. Two hundred years of Brinehaven organized itself into water and mud. It is patient. It is very, very patient. And it is hungry for the blank."
+
+"''The wind.'' Nameless since Ezra wrote it down and the marsh ate the writing. The gulls gather because they're waiting for someone to say it. The water rises because a nameless thing can't be filed."
+
+She opens her eyes.
+
+"There. Four names. Now you know what Brinehaven is. The question is what you're going to do with that knowledge, census-taker."
+
+[[Ask Maren what the wind knows->What the Wind Knows]] <<set $flags['asked_wind'] to true>>
+[[Take the four names to the chapel->The Records Room]] <<set $flags['has_four_names'] to true>>
+<<if true>>[[Find Ezra's book — read what he became->Reading the Archivist]]<</if>>
+
+:: The Gull-Keeper
+The candle is in the window of a house that the marsh has half-eaten. Inside: dry floor, a stove, shelves of jars. And on every shelf, a jar with a feather in it. Grey, white, black-and-grey. Gull feathers, labeled in a child's handwriting.
+
+A girl is sitting cross-legged on the floor, sorting feathers by size. She doesn't look up.
+
+"You're the census-taker," she says. "I'm Wren. I keep the gulls. Someone has to." She holds up a feather. "This one's Lida's. She's dead. I kept her anyway."
+
+She looks at you now. Sharp. Twelve, maybe. Unimpressed.
+
+"You're here for the census. The third name. Everyone's curious about the third name." She goes back to sorting. "Ask your questions or don't. The gulls don't care."
+
+[[Ask about the blank third name->The Third Name]] <<set $flags['asked_wren_name'] to true>>
+[[Ask about the feathers — why keep them?->Why Keep the Gulls]] <<set $flags['asked_wren_feathers'] to true>>
+[[Ask about the bones she keeps->Wren on the Bones]]
+[[Show her the ledger from the altar->Wren Reads the Ledger]] <<set $flags['seeking_maren'] to true>>
+[[Ask about the chapel — is it safe?->The Chapel]] <<set $flags['asked_wren_chapel'] to true>>
+
+:: The Ledger on the Altar
+You press your face to the glass. The ledger's pages are turning slowly, though there's no breath enough in this room to move them.
+
+The entries are in a hand you recognize. It's ''your'' handwriting.
+
+Not the same hand exactly — older, shakier, the loops tighter. But unmistakably yours. The dates are three winters forward. The final entry reads:
+
+''"Census complete. Brinehaven: 3 souls remaining. One will not be counted."''
+
+The tide licks at your boots. The pages keep turning.
+
+[[Break in and take the ledger->Inside the Chapel]] <<set $flags['has_prophetic_ledger'] to true>> <<run if ($inventory.indexOf('prophetic ledger') === -1) { $inventory.push('prophetic ledger'); }>>
+[[Find Maren — she knows what this means->Maren on the Flats]] <<set $flags['seeking_maren'] to true>> <<set $flags['has_prophetic_ledger'] to true>>
+[[Leave now, before the tide takes what's left->Before the Tide]] <<set $flags['left_early'] to true>>
+
+:: The Marsh Crossing
+The marsh at dusk is not water and not land. It is the third thing — something that has never learned to be one or the other. You walk a path the herons made, or maybe the path made you.
+
+Halfway across, you see them: the sunken houses. Roofless, skeletal, standing in the mud like the ribs of something enormous and dead. And among them, a light. Steady. Walking.
+
+You follow it. It doesn't hurry. You match its pace without deciding to.
+
+The light stops at what used to be the chapel. The door is open. The light goes in.
+
+You follow.
+
+[[Enter the chapel->Inside the Chapel]] <<set $flags['followed_light'] to true>>
+[[Call out into the dark->The Echo]] <<set $flags['called_out'] to true>>
+[[Turn back. Some doors stay shut for a reason.->Before the Tide]] <<set $flags['turned_back'] to true>>
+
+:: The Name
+Wren leans close. Her breath smells like salt and the stove's gone out.
+
+"''Brinehaven''," she whispers. "That's the wind's name. The whole village. The marsh, the road, the chapel, the gulls — all one name. Ezra wrote it in the ledger and the marsh ate the ledger and now the wind blows without it. That's why the water rises. A nameless thing can't be filed. A nameless thing can't be kept."
+
+She pulls back.
+
+"So. You want to file the wind? Or just your name?" She waits. The gulls wait. The marsh waits.
+
+[[File the wind's name in the census->Ending: The Wind's Name]] <<set $flags['filed_wind'] to true>>
+[[Just file your own name->The Drowned Chapel]] <<set $flags['knows_wind_name'] to true>>
+
+:: The Night Watch
+You wait in the records room as the tide rises and falls. Midnight. One. Two.
+
+At three, the door opens. Maren, carrying a lantern and a bundle of papers that smell of salt and smoke. She sees you and doesn't stop.
+
+"You're in the book," she says, without asking. "Ezra wrote you in. Three winters ago he filed himself and the marsh gave him a prophecy in exchange. Your handwriting. Your name. Your census."
+
+She spreads the papers on the floor — charts, tide tables, a map of Brinehaven that shows houses that sank years ago. "The marsh is taking the steeple next. Then the chapel. Then it takes you, because the marsh files what it's given, and the marsh has been given a census-taker."
+
+"Your move, census-taker. File yourself, burn it all, or count the living and get off my marsh.
+
+<<if $flags['has_archivist_book']>>[[File myself. Complete the census. Join Ezra.->Ending: The Filed]] <<set $flags['filed_self'] to true>> <<set $flags['completed_census'] to true>><</if>>
+[[Burn the records with Maren. Free Ezra. Let the wind have Brinehaven.->Ending: The Burning]] <<set $flags['burned_records'] to true>> <<run if (!$relationships['maren']) { $relationships['maren'] = {}; } $relationships['maren']['trust'] = ($relationships['maren']['trust'] || 0) + 3>>
+[[Count Tomas and Maren and leave. Two names. The steeple is the third.->Ending: The Counting]] <<set $flags['counted_living'] to true>> <<run if (!$relationships['maren']) { $relationships['maren'] = {}; } $relationships['maren']['trust'] = ($relationships['maren']['trust'] || 0) + 1>>
+[[Take the boat. Now. Before the channel floods.->Return on the Flood]] <<set $flags['fled_flood'] to true>>
+
+:: The Records Room
+The records room is dry. Impossibly, perfectly dry. Shelves to the ceiling, filled with ledgers — every soul that ever passed through Brinehaven, every sin, every debt, every name. And in the center, a desk. On the desk, a book. Open. The census.
+
+The third name. Blank.
+
+And behind the desk, in a chair, a shape. Not a body. A ''record''. Paper-thin. Ink-faded. The Archivist, filed himself into the shelves so completely he became one.
+
+The book is open to your name. The blank is waiting.
+
+From the shelves, a whisper: ''File it. Complete it. Or leave it blank forever and the marsh decides for you.''
+
+[[Take Ezra's book and leave->The Woman on the Flats]] <<set $flags['has_archivist_book'] to true>>
+<<if true>>[[Count Ezra — read what he became->Reading the Archivist]] <<set $flags['read_ezra'] to true>><</if>>
+<<if true>>[[Write your name in the blank->Ending: The Filed]] <<set $flags['filed_self'] to true>> <<set $flags['completed_census'] to true>><</if>>
+[[Stay the night. Wait for the marsh to show itself.->The Night Watch]]
+
+:: The Third Name
+Wren stops sorting. Looks at you like you're the slow one.
+
+"Ezra wrote it three winters before you were born." She picks up a jar — white feather, label reads ''Lida II''. "The census-taker writes the names. All of them. Even the ones not born yet. Especially the ones not born yet." She taps the jar. "The third name is yours. Ezra wrote it and left it blank because blank means ''not yet filed''. The marsh is waiting for you to file it."
+
+She goes back to sorting.
+
+"That's why the chapel's dry. Ezra filed himself into the records. The marsh respects a completed record. Or fears one. Same thing, really."
+
+[[Ask how to complete the census->Wren's Advice]] <<set $flags['seeking_wren'] to true>>
+[[Go to the chapel now->The Drowned Chapel]] <<set $flags['knows_about_blank'] to true>>
+[[Find Tomas — get the marsh story->Tomas at the Boathouse]] <<set $flags['seeking_tomas'] to true>>
+
+:: The Wind's Name
+Wren goes still. Then she whispers something you can't hear — or won't. The gulls on the roof all turn their heads toward you at once.
+
+"The wind has a name," she says. "Ezra wrote it down. The marsh heard it and took it. Now the wind blows nameless and the gulls know it. That's why they gather. They're waiting for someone to say it."
+
+She looks at you with those sharp twelve-year-old eyes.
+
+"You could be that someone. Or you could just file your census name and go. Your choice, census-taker."
+
+[[Ask her to tell you the wind's name->The Name]] <<set $flags['seeking_wind_name'] to true>>
+[[Head to the chapel->The Drowned Chapel]]
+
+:: The Window
+The window is salt-crusted shut. You break it with the ferryman's oar and the glass goes into the water without a sound.
+
+Inside: pews, darkness, and the smell of paper. Old paper. Dry paper. The smell of a record that's been kept.
+
+You climb through into the nave. The water is ankle-deep here. And ahead, a door. Dry wood. Warm light.
+
+[[Go to the records room door->The Records Room]]
+
+:: The Woman on the Flats
+Maren is on the flats when you find her — knee-deep in the marsh, collecting what it gives back. A bottle. A bone. A child's toy. She files each one in a waterproof satchel without looking.
+
+"You're the census-taker." She doesn't stop working. "Ezra's replacement. Or his completion. Depending on how this goes."
+
+She straightens. Looks at you. Her eyes are the color of the water at low tide.
+
+"I kept the four names. Tomas. Ezra. The marsh. The wind. Ezra's apprentice — that's what I am. The one who remembers. So tell me, census-taker: what are you filing? Yourself? The village? The wind? Or are you just here to put a name in a blank and call it done?"
+
+[[Give me the four names. All of them.->The Four Names]] <<set $flags['got_four_names'] to true>>
+[[I'm filing myself. The blank entry.->Maren's Accusation]] <<set $flags['filing_self'] to true>>
+[[What do YOU think I should file?->Maren's Advice]] <<set $flags['asked_maren'] to true>>
+
+:: Tomas at the Boathouse
+Tomas is at the boathouse, hauling a second hull out of the mud. His boat is fine — this one is Ezra's old ferry, the one he used before the road burned. Tomas works it like he's trying to earn something.
+
+"Census-taker." He doesn't stop working. "You've been asking about the fire. Or the marsh. Or Ezra. Pick one. I've only got so much before the tide turns."
+
+He looks at you. His eyes are the color of the water.
+
+"Or pick both. I've got time. The marsh doesn't."
+
+[[The fire story->Tomas on the Marsh]] <<set $flags['asked_tomas_fire'] to true>>
+[[The marsh story->Tomas on the Marsh]] <<set $flags['asked_tomas_marsh'] to true>>
+[[Both. You want both stories.->Tomas Tells Both]] <<set $flags['pressed_tomas'] to true>>
+[[Ask about Maren — what did she burn?->Tomas on Maren]] <<set $flags['seeking_maren'] to true>>
+
+:: Tomas Comes Too
+"Come with you?" Tomas sets down the polishing cloth. Looks at you. Looks at the ferry. Looks at the marsh.
+
+"Thirty years I've poled people across that channel. Thirty years of watching Brinehaven drown a little more each year. Watching Ezra file himself. Watching Maren burn what she found. Watching the marsh wait."
+
+He picks up the pole. "Fine. I'll come. But I'm carrying the ferry rope, and if the marsh tries to file me, I'm tying it to something real. Something that isn't paper."
+
+He falls in step beside you. "You know what the third name is, census-taker? It's not yours. It's not mine. It's not Ezra's or Maren's or the wind's."
+
+"It's the name the marsh writes ''after'' we're gone. The name of whatever comes next. Brinehaven's not the end of the story. It's just the last page anyone bothered to write."
+
+"The chapel. Now. Before the marsh writes it without us.
+
+[[Walk to the chapel together->The Drowned Chapel]] <<set $flags['full_party'] to true>>
+
+:: Tomas Learns
+You find Tomas polishing the ferry's gunwale, which is already clean. You tell him. Ezra's book. The prophecy. The burning.
+
+He listens without interrupting. When you're done he looks at the marsh where the smoke still hangs.
+
+"Good," he says. "Ezra wanted to be kept. You gave him what he needed: an ending. Not filed. ''Finished''."
+
+He goes back to polishing. After a moment he speaks again, not looking up. "The marsh will take you anyway, census-taker. It always does. But it won't have your book. Won't have your prophecy. Won't have the record of what you were supposed to be."
+
+"That's not nothing. That's the first honest thing to happen to Brinehaven in three years.
+
+[[The chapel. Finish the census your way.->The Drowned Chapel]]
+[[Ask Tomas to come with you->Tomas Comes Too]] <<set $flags['tomas_ally'] to true>> <<run if (!$relationships['tomas']) { $relationships['tomas'] = {}; } $relationships['tomas']['trust'] = ($relationships['tomas']['trust'] || 0) + 2>>
+
+:: Tomas on Maren
+"Maren Voss." Tomas says the name like it's a diagnosis. "The Archivist's apprentice before he— before he filed himself. She used to row out to the flats at low tide. Collects things. Bottles, wood, papers that float free from the sunken houses."
+
+He poles harder. The ferry walls shudder.
+
+"The night the road burned, she was out there. Comes back with her boat full of soaked paper and burns it on the beach before the fire brigade even smells smoke. Burned the road ledger, did Maren. Two hundred years of who-owed-who-and-who-was-born-where, gone up in smoke on a Tuesday."
+
+He looks at you steady. "Your ledger wants names. Mine wants the truth. You're not going to get both on this boat. But I'll tell you this: Maren burned that ledger because the ledger said the marsh was reclaiming land. Said Brinehaven was drowning on paper before it drowned in fact. Maren wouldn't accept that. Nobody accepts that.
+
+[[Find Maren on the flats->Maren on the Flats]] <<set $flags['seeking_maren'] to true>> <<run if ($inventory.indexOf('ferryman\'s warning') === -1) { $inventory.push('ferryman\'s warning'); }>>
+[[Ask about the Archivist instead->What Happened to Ezra]] <<set $flags['asked_archivist'] to true>>
+[[Ask Tomas what HE burned->Tomas's Confession]] <<set $flags['pressed_tomas'] to true>>
+
+:: Tomas on the Marsh
+The marsh story." Tomas sits on the hull like he's been waiting for someone to ask. "Ezra told me once that the marsh isn't natural. Not really. It's a record that learned to eat. Two hundred years of Brinehaven dumped into mud and water and the marsh started... organizing itself. Filing itself. Keeping itself."
+
+"The night the road burned, Ezra marshalled everything into the chapel. Every record. Every sin. And then he filed himself into the shelves because if the marsh wanted Brinehaven, it could have all of it. Even the Archivist."
+
+He looks out at the water. "The marsh has been waiting ever since for the third name in your census. The one that's still blank. That's you, census-taker. Ezra wrote it three winters before you arrived."
+
+"So. That's the marsh story. What's yours?"
+
+[[Ask about the blank entry->The Blank Entry]] <<set $flags['asked_third_name'] to true>>
+[[Find Maren. She was Ezra's apprentice.->Maren on the Flats]] <<set $flags['seeking_maren'] to true>>
+[[The chapel. Now.->The Drowned Chapel]] <<set $flags['knows_about_blank'] to true>>
+
+:: Tomas Tells Both
+Tomas looks at you like you've asked him to breathe underwater. Then he laughs — short, surprised, like a door opening in a house nobody enters.
+
+"Both. You want both stories. Fine." He hands you the hull rope and sits down like he's settling in for a sermon. "Fire first. Then marsh. In that order, because the marsh doesn't make sense without the fire."
+
+And he tells you. The road ledger. Maren's match. Ezra's filing. The chapel that stayed dry because Ezra wanted it dry. The marsh that's been waiting for your name since three winters before you were born in this story.
+
+When he's done, he looks at you. "That's both. Now you know what Brinehaven is. A record that learned to eat. A ferryman who burns ledgers. An Archivist who filed himself. A girl who keeps gulls because someone has to. And a census-taker with a blank entry and a name already written in it."
+
+"So. What are you going to do about it?"
+
+[[The chapel. Finish the census.->The Drowned Chapel]] <<set $flags['knows_about_blank'] to true>>
+[[Find Maren. Hear her side.->Maren on the Flats]] <<set $flags['seeking_maren'] to true>>
+[[Find Wren. The girl knows the wind.->The Wind's Name]] <<set $flags['seeking_wren'] to true>>
+
+:: Tomas's Confession
+Tomas stops poling. The ferry drifts. For a long moment it's just the two of you and the grey water and the gulls complaining about something.
+
+"Me?" He laughs like a door slamming. "I burned the road ledger, aye. Maren burned the parish records. We both burned something that night. Difference is, Maren burned it because she wanted to. I burned it because the ledger said Brinehaven was doomed and I wouldn't have that. Wouldn't have a piece of paper saying my home was a casualty."
+
+He looks at his hands. "Road ledger burned. Chapel burned. Ezra filed himself. And the marsh has been waiting ever since for the third name in your census book. The one that's still blank."
+
+He starts poling again, slower this time. "Your move, census-taker. Fill it or leave it. But don't stand in my channel wondering.
+
+[[Ask what he thinks the third name is->The Blank Entry]] <<set $flags['asked_third_name'] to true>> <<run if (!$relationships['tomas']) { $relationships['tomas'] = {}; } $relationships['tomas']['trust'] = ($relationships['tomas']['trust'] || 0) + 2>>
+[[Find Maren — compare his story to hers->Maren on the Flats]] <<set $flags['seeking_maren'] to true>>
+[[Go to the chapel. The blank entry is waiting.->The Drowned Chapel]] <<set $flags['knows_about_blank'] to true>>
+
+:: What Ezra's Book Says
+You open Ezra's book in Maren's presence. She reads over your shoulder, and her face changes as she goes — from hard, to soft, to something like grief.
+
+"He wrote it all down." She touches the page. "The road. The fire. The marsh. He knew. Ezra always knew." She looks at you. "The last page. Read the last page."
+
+You turn to the end. In Ezra's hand:
+
+''I am Brinehaven's record. Brinehaven is my record. When the marsh comes, we are one. Filed. Kept. Waiting.''
+
+And below it, in fresher ink — your handwriting, though you don't remember writing it:
+
+''And the census-taker will come. And the blank will be filled. And Brinehaven will be complete. Or it will be nothing. There is no third option.''
+
+[[Complete the census. File Brinehaven.->Ending: The Counting]] <<set $flags['keeps_brinehaven'] to true>> <<set $flags['completed_census'] to true>>
+[[File yourself. Be the record.->Ending: The Filed]] <<set $flags['filed_self'] to true>> <<set $flags['completed_census'] to true>>
+
+:: What Happened to Ezra
+"Ezra." Tomas says the name like it's a wound. "The Archivist. The census-taker. The man who filed himself into the chapel records because the marsh was coming and he wouldn't let it take Brinehaven unfiled."
+
+He spits into the water.
+
+"I burned the road ledger the night before. Two hundred years of every soul that passed through Brinehaven. Ash on the wind. Ezra saw me do it and said nothing. Just nodded like ''good, now there's one less record for the marsh to eat''."
+
+"The next night the marsh took the chapel. But the records room stayed dry. Ezra in there, filing himself, making sure Brinehaven was... complete. Filed. Kept."
+
+He looks at you.
+
+"So that's what happened to the Archivist. He became the record. Now you're here to become one too."
+
+[[Ask about the records room — how does one file oneself?->The Drowned Chapel]] <<set $flags['asked_filing'] to true>>
+[[Find Maren — she was his apprentice->Maren on the Flats]] <<set $flags['seeking_maren'] to true>>
+
+:: What It Means to Be Filed
+"Filed." Maren spits into the mud. "Ezra believed records were more real than people. A birth certificate is more real than the baby. A death certificate is more real than the corpse. So when the evacuation orders came, Ezra didn't flee. He ''filed'' himself. Went into the records like a book goes onto a shelf."
+
+She kicks at something half-buried in the mud — a book spine, gold-lettered, unreadable.
+
+"The marsh doesn't drown things, census-taker. It ''files'' them. Every house that slides into the mud, every record that soaked through, every person who stays past the tide — the marsh keeps them. Organized. Indexed. Eternal."
+
+Her eyes go to your ledger. "Your book wants names. The marsh wants a new volume.
+
+[[Then let's give the marsh what it wants->Ending: The Filed]] <<set $flags['accepted_filing'] to true>>
+[[Find Ezra. Still. Somewhere in the records.->Reading the Archivist]] <<set $flags['seeking_ezra'] to true>>
+[[Count the living and leave. Three names. Done.->Ending: The Counting]] <<set $flags['counted_living'] to true>>
+
+:: What the Pews Held
+The pews are half-drowned but what they held is still here — hymnals turned to mush, a child's shoe, a wedding ribbon bleached white. And under the third pew, a key. Brass. Salt-crusted but whole.
+
+It's labeled in Ezra's handwriting: ''RECORDS ROOM''.
+
+The door ahead is locked. Or it isn't. Now you have the key either way.
+
+[[Take the key to the records room->The Records Room]] <<set $flags['has_chapel_key'] to true>>
+
+:: What the Wind Knows
+"The wind?" Maren looks at the water. "The wind knows its own name. Ezra wrote it down and the marsh ate the writing, so now the wind blows nameless and the gulls gather because they're waiting for someone to say it. The water rises because a nameless thing can't be filed. A nameless thing can't be kept."
+
+She looks at you.
+
+"Wren knows it. The girl keeps the gulls and she knows the wind's name. But she won't say it until someone earns it. That's the thing about the wind, census-taker. It's not a record. It's a ''promise''. And promises have to be kept before they can be written."
+
+[[Find Wren — earn the wind's name->The Wind's Name]] <<set $flags['seeking_wind_name'] to true>>
+[[Forget the wind. File the census.->The Records Room]]
+
+:: Why Keep the Gulls
+"Because someone has to," Wren says, like it's the simplest question in the world. "The marsh takes things. It took my ma. It took the road. It took Ezra. If nobody keeps track, it's like they were never here." She holds up the jar. "Lida was my first gull. I found her in the mud when I was six. Filed her. That's what you do. You file what the marsh takes."
+
+She looks at you.
+
+"You're here to file a name. Yours. That's the census. Ezra filed himself. Tomas burned the ledger. Maren keeps the four names. I keep the gulls. Someone has to."
+
+[[Ask about Maren and the four names->Maren and the Four Names]] <<set $flags['seeking_maren'] to true>>
+[[Ask about the marsh — what does it want?->The Wind's Name]] <<set $flags['asked_wren_want'] to true>>
+[[Head to the chapel->The Drowned Chapel]]
+
+:: Wren Comes Along
+"I'll come." Wren stands, brushes gull feather dust off her knees. "Someone has to keep track of the census-taker. If the marsh files you wrong, that's on me."
+
+She moves like she belongs in the mud — sure-footed, reading the water. At the chapel gate she stops.
+
+"The records room is dry because Ezra made it dry. He wanted it dry. The marsh respects desire. That's the whole secret, census-taker. The marsh is just a record that learned to eat. Want what it wants and it'll keep you."
+
+[[Show her Ezra's book — see what she makes of it->The Book and the Gulls]]
+[[Enter the chapel together->The Drowned Chapel]] <<set $flags['wren_at_chapel'] to true>>
+
+:: Wren Keeps the Book
+Wren tucks Ezra's book into her gull cage. It doesn't fit. She makes it fit. Gulls complain. She doesn't care.
+
+"There," she says. "Now the marsh has to go through a twelve-year-old to get its prophecy. Good luck with that."
+
+She looks at you serious. "You know what I think? I think the marsh doesn't want you. I think the marsh wants what you have. A record. A story. Someone who came and someone who counted and someone who ''stayed''. That's what the marsh files. Not bones. Not paper. ''Stories''."
+
+"You want to give the marsh a story, census-taker? Give it a good one. Not the one it wrote for you. Yours."
+
+She hoists the gull cage. "The chapel's this way. Or the flats are that way. Or you can stay here and watch the gulls and forget about being filed. Your call.
+
+[[The chapel. Give the marsh your story.->The Drowned Chapel]] <<set $flags['wren_ally'] to true>>
+[[The flats. Find Maren. Compare stories.->Maren on the Flats]] <<set $flags['wren_ally'] to true>> <<set $flags['seeking_maren'] to true>>
+
+:: Wren Keeps the Page
+Wren folds the surviving page into her jacket. Pats it flat. Looks at you with something that isn't quite respect but walks like it.
+
+"You know what I'm going to do with this?" She taps the page. "I'm going to put it in the steeple. Up in the rafters where the gulls nest. The marsh can't reach the steeple. Not yet. Maybe not ever."
+
+"My record. My Brinehaven. Your name in it, three winters before you arrived, and still legible after the fire. That's a story, census-taker. That's a record that means something."
+
+She looks out at the marsh. "The chapel's this way. The flats are that way. Or you can stay here and help me feed the gulls and forget about being filed. Your call. I'm biased, but I think the steeple is the best option.
+
+[[The chapel. Finish what Ezra started.->The Drowned Chapel]] <<set $flags['wren_ally'] to true>>
+[[Stay. Feed the gulls. Let the marsh wait.->Ending: The Gull Keeper]] <<set $flags['stayed_with_wren'] to true>>
+
+:: Wren on the Bones
+"Bones." Wren sets the knife down. "Three sets. Ezra's, mostly — what's left of him after the marsh filed what was fileable. Maren's still looking for the rest of him, which is either devotion or obsession or both. And Uncle Tomas has a set hidden in the ferry shed he won't talk about."
+
+"She leans in. "I found the third set. Two summers ago, down in the mud past the sunken houses. Small bones. A child's. Or what was a child's, once the marsh was done with it."
+
+"The marsh takes children sometimes, census-taker. Doesn't file them. Just... keeps them. Dissolves them into the records. I've seen the entries change when I'm in the chapel. Names I knew as children, gone from the pages like they were never written."
+
+She straightens up. "Your blank entry. Your name in it three years from now. That's not a prophecy. That's a schedule. The marsh is waiting for you to be late.
+
+[[Ask Wren to show you the child's bones->The Child's Bones]] <<set $flags['saw_child_bones'] to true>> <<run if ($inventory.indexOf('child\'s bone') === -1) { $inventory.push('child\'s bone'); }>>
+[[The chapel. Now. Before the marsh schedules you.->The Drowned Chapel]] <<set $flags['hurried'] to true>>
+[[Find Maren. She's looking for Ezra's bones too.->Maren on the Flats]] <<set $flags['seeking_maren'] to true>>
+
+:: Wren Reads the Ledger
+You show her the ledger. The one from the altar, the one that turns its own pages. She takes it like it's a normal thing, like it's a sandwich.
+
+Reads the entry in your handwriting. Flips back. Reads the earlier entries. her face does something complicated.
+
+"Ezra wrote this the night he filed himself. I was there. Hid in the vestry because Uncle Tomas sent me there to sleep and I was eight and scared and eavesdropping anyway."
+
+She taps the page. "He wrote ''the census-taker counts them, the census-taker is counted''. And then he wrote your name. Not 'a census-taker.' Yours. First and last. Three winters before you were born in this story."
+
+She hands the ledger back. "The marsh chose you, census-taker. Before you chose Brinehaven. Your question is not whether to let it file you. Your question is whether you'll make it mean something."
+
+"Meaning what?"
+
+"Anything. A name. A story. A record that says ''someone came and someone counted and someone stayed''. Or you leave it blank and the marsh files you anyway, and it means nothing.
+
+[[Take the ledger to the chapel. Finish this.->The Drowned Chapel]] <<run if ($inventory.indexOf('prophetic ledger') === -1) { $inventory.push('prophetic ledger'); }>> <<set $flags['has_prophetic_ledger'] to true>>
+[[Find Maren first. She was there too.->Maren on the Flats]] <<run if ($inventory.indexOf('prophetic ledger') === -1) { $inventory.push('prophetic ledger'); }>> <<set $flags['has_prophetic_ledger'] to true>> <<set $flags['seeking_maren'] to true>>
+[[Ask Wren to come with you->Wren Comes Along]] <<run if ($inventory.indexOf('prophetic ledger') === -1) { $inventory.push('prophetic ledger'); }>> <<set $flags['has_prophetic_ledger'] to true>> <<set $flags['wren_ally'] to true>>
+
+:: Wren's Advice
+"Complete the census?" Wren counts on her fingers. "File the names. All of them. Tomas, Ezra, Maren, the marsh, the wind. And yours — the blank one. The marsh wants a complete record. Incomplete records get... reorganized." She shrugs. "That's what happened to the road. Incomplete. Reorganized into marsh."
+
+She picks up a jar — white feather, ''Lida II''.
+
+"Take this. Lida's second. She was a good gull. Filed things properly. Might help you in the records room. Might."
+
+[[Take the feather and head to the chapel->The Drowned Chapel]] <<set $flags['has_wren_feather'] to true>>
+[[Take the feather and find Tomas first->Tomas at the Boathouse]] <<set $flags['has_wren_feather'] to true>>
+
+:: Wren's Census
+"Holdouts." Wren says the word like it's embarrassing. "Three, same as your book wants. Uncle Tomas, because he's stupid and loyal. Maren Voss, because the mud calls her. And Ezra Marsh."
+
+She kicks at the sand. "Ezra didn't stay. Ezra got ''filed''. That's what she says. The night the road burned, Ezra marshalled every record in Brinehaven into that chapel and then he filed himself into the shelves. Two hundred years of births and deaths and tides, and our Archivist as the final volume."
+
+"And the fourth name?" you ask. Because there's always a fourth name in places like this.
+
+Wren looks out at the marsh. "The wind," she says. "Or what the wind took. Ask Uncle Tomas about the wind. He'll tell you it's nothing. He'd tell you that.
+
+[[Find Tomas before he poles away->Tomas at the Boathouse]] <<set $flags['seeking_tomas'] to true>>
+[[Ask Wren to row you out to Maren->Maren on the Flats]] <<set $flags['wren_ally'] to true>> <<run if ($inventory.indexOf('Wren\'s gull feather') === -1) { $inventory.push('Wren\'s gull feather'); }>>
+[[Go to the chapel alone->The Drowned Chapel]] <<set $flags['solo_chapel'] to true>>

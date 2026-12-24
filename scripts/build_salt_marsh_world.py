@@ -100,6 +100,165 @@ ENTITIES = [
      "What the marsh whispers back. Wren knows it. Ezra wrote it down and paid for it."),
 ]
 
+# Grounding records: evidence excerpts, assertions about the world, and the
+# relationships that connect it. Excerpts quote the story's own passages so
+# the world's claims and the story's prose stay in sync.
+_EVIDENCE = [
+    ("ev-tomas-fire", "e-keeper-tomas", "p-fire-question",
+     "I burned it. The winter the road burned, the census-taker — Ezra — marshalled every "
+     "record into the chapel. Every sin, every debt, every name. And then he filed himself."),
+    ("ev-tomas-marsh", "e-keeper-tomas", "p-tomas-marsh-story",
+     "The marsh story is longer. And meaner. Your choice, census-taker."),
+    ("ev-ezra-filed", "e-archivist", "p-tomas-archivist",
+     "He walked into the records room and didn't come out. The marsh took the chapel that same "
+     "night. But the records room? Still dry. Still warm."),
+    ("ev-maren-flats", "e-maren", "p-maren-flats",
+     "The fire didn't start anything. The fire ended something. Ezra marshalled every record in "
+     "Brinehaven into that chapel the night the road burned."),
+    ("ev-maren-four-names", "e-maren", "p-maren-flats",
+     "Your ledger wants three names. I'll give you four. But you won't like the fourth."),
+    ("ev-wren-gulls", "e-wren", "p-wren-house",
+     "I keep the gulls. Someone has to. This one's Lida's. She's dead. I kept her anyway."),
+    ("ev-wren-wind", "e-wren", "p-wren-wind",
+     "The marsh is a librarian. It just has terrible filing standards. The wind has a name. "
+     "Everyone just forgets to say it out loud."),
+    ("ev-ledger-blank", "e-census-ledger", "p-arrival",
+     "In your case: the census. Unfinished. The third name blank. You were sent to finish it."),
+    ("ev-chapel-dry", "e-drowned-chapel", "p-chapel-approach",
+     "The records room inside stays impossibly dry. That is the only reason "
+     "anyone still comes here."),
+    ("ev-marsh-eats", "e-marsh", "p-marsh-crossing",
+     "The marsh at dusk is not water and not land. It is the third thing — something that has "
+     "never learned to be one or the other."),
+    ("ev-fire-night", "e-fire-event", "p-tomas-marsh-story",
+     "Three winters ago the road ledger — two hundred years of every soul that passed through "
+     "Brinehaven — went up in one night."),
+    ("ev-wind-name", "e-wind-entity", "p-end-wind",
+     "You file the wind's name. The ink takes it like water takes salt. Brinehaven keeps its "
+     "third secret, and now so do you."),
+    ("ev-lida-buried", "e-lida", "p-bury-lida",
+     "You bury Lida by the dune. Wren watches, then presses a feather into your hand. Grey, "
+     "white. Lida's."),
+]
+
+_ASSERTIONS = [
+    # (id, subject, predicate, object, evidence, interpretation, status, extra)
+    ("a-tomas-burned-ledger", "e-keeper-tomas", "burned", "the road ledger",
+     ["ev-tomas-fire"], "source_claim", "accepted", {}),
+    ("a-tomas-guilt", "e-keeper-tomas", "carries", "guilt for the fire",
+     ["ev-tomas-fire"], "interpretation", "accepted", {}),
+    ("a-ezra-filed-himself", "e-archivist", "filed himself into", "the chapel records",
+     ["ev-ezra-filed"], "source_claim", "accepted", {}),
+    ("a-maren-apprentice", "e-maren", "was apprentice to", "Ezra the Archivist",
+     ["ev-maren-flats"], "source_claim", "accepted", {}),
+    ("a-maren-keeps-names", "e-maren", "keeps", "the four names",
+     ["ev-maren-four-names"], "source_claim", "accepted", {}),
+    ("a-wren-keeps-gulls", "e-wren", "keeps", "the gulls",
+     ["ev-wren-gulls"], "source_claim", "accepted", {}),
+    ("a-wren-knows-wind", "e-wren", "knows", "the wind's name",
+     ["ev-wren-wind"], "source_claim", "accepted", {}),
+    ("a-ledger-blank-name", "e-census-ledger", "contains", "a blank third name",
+     ["ev-ledger-blank"], "source_claim", "accepted", {}),
+    ("a-chapel-records-dry", "e-drowned-chapel", "has", "an impossibly dry records room",
+     ["ev-chapel-dry"], "source_claim", "accepted", {}),
+    ("a-marsh-eats-records", "e-marsh", "files into", "mud and water",
+     ["ev-marsh-eats"], "interpretation", "accepted", {}),
+    ("a-fire-burned-road-ledger", "e-fire-event", "destroyed", "the road ledger",
+     ["ev-fire-night"], "source_claim", "accepted", {}),
+    ("a-wind-name-filed", "e-wind-entity", "was filed in", "the census by the census-taker",
+     ["ev-wind-name"], "interpretation", "accepted", {}),
+    ("a-lida-dead", "e-lida", "is", "dead",
+     ["ev-lida-buried"], "source_claim", "accepted", {}),
+    # The contested claim: was the fire an accident or a statement? Tomas says
+    # statement; Maren says it ended something. Recorded as a live conflict.
+    ("a-fire-meaning-tomas", "e-fire-event", "meant", "a statement — Ezra would not accept the doom",
+     ["ev-tomas-fire"], "interpretation", "conflicting",
+     {"conflicts_with": ["a-fire-meaning-maren"]}),
+    ("a-fire-meaning-maren", "e-fire-event", "meant", "an ending — the fire ended something",
+     ["ev-maren-flats"], "interpretation", "conflicting",
+     {"conflicts_with": ["a-fire-meaning-tomas"]}),
+]
+
+_RELATIONSHIPS = [
+    # (id, from, to, type, basis, evidence)
+    ("r-tomas-keeper", "e-keeper-tomas", "e-drowned-chapel", "keepers", "explicit",
+     ["ev-tomas-fire"]),
+    ("r-tomas-burned", "e-keeper-tomas", "e-fire-event", "burned", "explicit", ["ev-tomas-fire"]),
+    ("r-ezra-archivist", "e-archivist", "e-drowned-chapel", "filed himself into", "explicit",
+     ["ev-ezra-filed"]),
+    ("r-ezra-ledger", "e-archivist", "e-census-ledger", "wrote", "explicit", ["ev-ledger-blank"]),
+    ("r-maren-apprentice", "e-maren", "e-archivist", "apprenticed to", "explicit",
+     ["ev-maren-flats"]),
+    ("r-maren-flats", "e-maren", "e-marsh", "works", "explicit", ["ev-maren-flats"]),
+    ("r-wren-gulls", "e-wren", "e-lida", "keeps the memory of", "explicit", ["ev-wren-gulls"]),
+    ("r-wren-wind", "e-wren", "e-wind-entity", "knows", "explicit", ["ev-wren-wind"]),
+    ("r-wren-lida", "e-wren", "e-lida", "mourns", "explicit", ["ev-lida-buried"]),
+    ("r-ledger-census", "e-census-ledger", "e-archivist", "records the work of", "explicit",
+     ["ev-ledger-blank"]),
+    ("r-chapel-marsh", "e-drowned-chapel", "e-marsh", "half-swallowed by", "explicit",
+     ["ev-chapel-dry"]),
+    ("r-fire-chapel", "e-fire-event", "e-drowned-chapel", "filled", "explicit", ["ev-fire-night"]),
+    ("r-marsh-village", "e-marsh", "e-drowned-chapel", "took", "explicit", ["ev-marsh-eats"]),
+    ("r-tomas-ferry", "e-keeper-tomas", "e-marsh", "rows across", "explicit", ["ev-tomas-marsh"]),
+]
+
+
+def _evidence(now: str) -> list[dict]:
+    out = []
+    for eid, subject, passage, excerpt in _EVIDENCE:
+        out.append({
+            "id": eid,
+            "kind": "Evidence",
+            "contract_version": "1.0.0",
+            "created_at": now,
+            "status": "recorded",
+            "source_id": "src-salt-marsh",
+            "source_reference": f"story:salt-marsh/{passage}",
+            "excerpt": excerpt,
+            "observed_at": now,
+        })
+    return out
+
+
+def _assertions(now: str, evidence: list[dict]) -> list[dict]:
+    by_id = {ev["id"]: ev for ev in evidence}
+    out = []
+    for aid, subject, predicate, obj, ev_ids, level, status, extra in _ASSERTIONS:
+        record = {
+            "id": aid,
+            "kind": "Assertion",
+            "contract_version": "1.0.0",
+            "created_at": now,
+            "status": status,
+            "subject_entity_id": subject,
+            "predicate": predicate,
+            "object_text": obj,
+            "evidence_ids": ev_ids,
+            "interpretation_level": level,
+            "source_id": "src-salt-marsh",
+        }
+        record.update(extra)
+        out.append(record)
+    return out
+
+
+def _relationships(now: str, evidence: list[dict]) -> list[dict]:
+    out = []
+    for rid, frm, to, rtype, basis, ev_ids in _RELATIONSHIPS:
+        out.append({
+            "id": rid,
+            "kind": "Relationship",
+            "contract_version": "1.0.0",
+            "created_at": now,
+            "status": "accepted",
+            "from_entity_id": frm,
+            "to_entity_id": to,
+            "relationship_type": rtype,
+            "relationship_basis": basis,
+            "evidence_ids": ev_ids,
+        })
+    return out
+
 
 def _passages():
     """All 62 Salt Marsh passages. Returns list of passage dicts."""
@@ -713,7 +872,8 @@ The marsh laps at the chapel steps. But it does not enter. A complete record is 
 *You are filed. You are kept. You are waiting.*
 
 **THE END**''',
-      is_ending=True, refs=["e-census-ledger", "e-archivist", "e-drowned-chapel"])
+      is_ending=False, refs=["e-census-ledger", "e-archivist", "e-drowned-chapel"],
+      choices=[{"text": "The End", "target": "p-end", "effects": []}])
 
     p("p-end-burning", "Ending: The Burning",
       '''You take Ezra's book — the census, the ledger, the record of Brinehaven — and you burn it.
@@ -729,7 +889,8 @@ The chapel groans. The records room floods. Ezra's shape in the chair dissolves 
 You walk out of the chapel dry. Behind you, the marsh begins, very slowly, to organize itself into something new.
 
 **THE END**''',
-      is_ending=True, refs=["e-census-ledger", "e-archivist", "e-fire-event"])
+      is_ending=False, refs=["e-census-ledger", "e-archivist", "e-fire-event"],
+      choices=[{"text": "The End", "target": "p-end", "effects": []}])
 
     p("p-end-counting", "Ending: The Counting",
       '''You file Brinehaven complete.
@@ -749,7 +910,8 @@ You nod. And for the first time since you arrived, the water is still.
 *Brinehaven is filed. Brinehaven is kept. Brinehaven is waiting — but now, it's waiting for someone to visit. Not to file. Just to read.*
 
 **THE END**''',
-      is_ending=True, refs=["e-census-ledger", "e-maren", "e-marsh"])
+      is_ending=False, refs=["e-census-ledger", "e-maren", "e-marsh"],
+      choices=[{"text": "The End", "target": "p-end", "effects": []}])
 
     p("p-end-blank", "Ending: The Blank Entry",
       '''You leave the blank blank.
@@ -765,7 +927,8 @@ The blank stays blank.
 And the marsh, very patiently, waits for the next census-taker.
 
 **THE END**''',
-      is_ending=True, refs=["e-census-ledger", "e-marsh"])
+      is_ending=False, refs=["e-census-ledger", "e-marsh"],
+      choices=[{"text": "The End", "target": "p-end", "effects": []}])
 
     p("p-end-wind", "Ending: The Wind's Name",
       '''You say the name.
@@ -783,7 +946,8 @@ The Archivist's shape smiles. Or does what a record does when it's finally compl
 *The wind has a name. The census is complete. Brinehaven is kept.*
 
 **THE END**''',
-      is_ending=True, refs=["e-wind-entity", "e-census-ledger", "e-archivist"])
+      is_ending=False, refs=["e-wind-entity", "e-census-ledger", "e-archivist"],
+      choices=[{"text": "The End", "target": "p-end", "effects": []}])
 
     p("p-end-gulls", "Ending: The Gull Keeper",
       '''You stay.
@@ -803,7 +967,8 @@ And on the days the wind blows right, you can hear it — the whole village, say
 Filed. Kept. Waiting. But now, waiting for company.
 
 **THE END**''',
-      is_ending=True, refs=["e-wren", "e-census-ledger", "e-marsh"])
+      is_ending=False, refs=["e-wren", "e-census-ledger", "e-marsh"],
+      choices=[{"text": "The End", "target": "p-end", "effects": []}])
 
     p('''p-burn-book''', '''Burning the Prophecy''',
      '''You hold the book over the tide pool and strike your lighter. Ezra's two hundred years of Brinehaven catches slow at first, then all at once — a green-white flame that lights the flats like a lighthouse.
@@ -995,15 +1160,14 @@ The tide is at your knees. The door is open. The records room waits.''',
 
 *Thank you for playing The Salt Marsh.*
 
-*This story was generated using Storygen — a Worldgen-powered narrative engine. The world of Brinehaven, its characters, and its secrets exist as canonical records. Your playthrough is recorded. The marsh remembers.*''',
-     is_start=False, is_ending=False,
-     choices=      [
-            {
-                  "effects": [],
-                  "target": "p-arrival",
-                  "text": "Play again"
-            }
-      ],
+*This story was generated using Storygen — a Worldgen-powered narrative engine. The world
+of Brinehaven, its characters, and its secrets exist as canonical records. Your playthrough is
+recorded. The marsh remembers.*
+
+*To play again, reload the page — or start a new census elsewhere. Brinehaven will be here.
+It always is.*''',
+     is_start=False, is_ending=True,
+     choices=[],
      refs=[])
 
     p('''p-ferry-return''', '''Return on the Flood''',
@@ -1115,14 +1279,8 @@ Your ledger has three names. Tomas Kelter. Maren Voss. And the third is blank. Y
 The ferry reaches the far shore. The census is technically complete.
 
 Technically.''',
-     is_start=False, is_ending=True,
-     choices=      [
-            {
-                  "effects": [],
-                  "target": "p-end",
-                  "text": "The End"
-            }
-      ],
+     is_start=False, is_ending=False,
+     choices=[{"text": "The End", "target": "p-end", "effects": []}],
      refs=["e-keeper-tomas", "e-census-ledger"])
 
     p('''p-maren-flats''', '''Maren on the Flats''',
@@ -1999,6 +2157,23 @@ def build_world(world_path: Path = DEFAULT_WORLD) -> Path:
         "origin": "storygen://salt-marsh/v2",
         "content_hash": "salt-marsh-v2-52-passages",
     })
+
+    # Ground the world: every claim the story makes about Brinehaven exists as
+    # evidence, assertions, and relationships — not just as entity records.
+    # Passage world_refs then point at records that carry real content, and
+    # traverse/context packages walk a connected neighborhood instead of an
+    # empty slice.
+    evidence = _evidence(now)
+    for ev in evidence:
+        write_json(world_path / "evidence" / f"{ev['id']}.json", ev)
+
+    assertions = _assertions(now, evidence)
+    for a in assertions:
+        write_json(world_path / "assertions" / f"{a['id']}.json", a)
+
+    relationships = _relationships(now, evidence)
+    for r in relationships:
+        write_json(world_path / "relationships" / f"{r['id']}.json", r)
 
     write_json(world_path / "stories" / "salt-marsh.json", {
         "id": "salt-marsh",

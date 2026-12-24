@@ -286,6 +286,110 @@ class TestValidate:
         report = validate_story(world, "test-story")
         assert any(i.code == "undeclared_flag" for i in report.warnings)
 
+    def test_ending_with_choices(self, world: Path):
+        """An ending passage with choices has selection paths the engine can never render."""
+        spath = world / "stories" / "test-story"
+        write_json(spath / "passages" / "p-start.json", {
+            "id": "p-start",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Start",
+            "body_markdown": "Start.",
+            "is_start": True,
+            "is_ending": False,
+            "choices": [{"text": "Go", "target": "p-ending"}],
+        })
+        write_json(spath / "passages" / "p-ending.json", {
+            "id": "p-ending",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Ending",
+            "body_markdown": "Ending.",
+            "is_start": False,
+            "is_ending": True,
+            "choices": [{"text": "The End", "target": "p-hub"}],
+        })
+        write_json(spath / "passages" / "p-hub.json", {
+            "id": "p-hub",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Hub",
+            "body_markdown": "Hub.",
+            "is_start": False,
+            "is_ending": False,
+            "choices": [{"text": "Play again", "target": "p-start"}],
+        })
+        report = validate_story(world, "test-story")
+        assert any(i.code == "ending_with_choices" for i in report.errors)
+
+    def test_ending_only_reachable_from_endings(self, world: Path):
+        """A passage whose only inbound edges come from endings is unreachable in practice."""
+        spath = world / "stories" / "test-story"
+        write_json(spath / "passages" / "p-start.json", {
+            "id": "p-start",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Start",
+            "body_markdown": "Start.",
+            "is_start": True,
+            "is_ending": False,
+            "choices": [{"text": "Go", "target": "p-branch"}],
+        })
+        write_json(spath / "passages" / "p-branch.json", {
+            "id": "p-branch",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Branch",
+            "body_markdown": "Branch.",
+            "is_start": False,
+            "is_ending": False,
+            "choices": [{"text": "End it", "target": "p-end-a"}],
+        })
+        write_json(spath / "passages" / "p-end-a.json", {
+            "id": "p-end-a",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "End A",
+            "body_markdown": "End A.",
+            "is_start": False,
+            "is_ending": True,
+            "choices": [{"text": "The End", "target": "p-hub"}],
+        })
+        write_json(spath / "passages" / "p-hub.json", {
+            "id": "p-hub",
+            "kind": "Passage",
+            "contract_version": "1.0.0",
+            "created_at": utc_now(),
+            "story_id": "test-story",
+            "status": "accepted",
+            "title": "Hub",
+            "body_markdown": "Hub.",
+            "is_start": False,
+            "is_ending": True,
+            "choices": [],
+        })
+        report = validate_story(world, "test-story")
+        # p-hub is an ending whose only inbound edge comes from p-end-a (an ending)
+        assert any(i.code == "ending_hub_from_endings" for i in report.errors)
+
 
 class TestCompile:
     def test_escape_twee(self):

@@ -93,10 +93,10 @@ The full architectural rationale — why stories fit Worldgen's model, the recor
 
 ## Example: The Salt Marsh
 
-A complete 52-passage choose-your-own-adventure built with the engine: a census worker arrives in a drowning village where an Archivist filed himself into the parish records and the marsh keeps what it's given. Seven endings, state-gated branches, relationship tracking, and a deterministic playtest suite. Build scripts in `scripts/build_salt_marsh_v2.py`; agent playtest reports in `docs/`.
+A complete 62-passage choose-your-own-adventure built with the engine: a census worker arrives in a drowning village where an Archivist filed himself into the parish records and the marsh keeps what it's given. Seven endings, state-gated branches, relationship tracking, and a deterministic playtest suite. Build scripts in `scripts/build_salt_marsh_v2.py`; agent playtest reports in `docs/`.
 
 ## Status
 
-- **Engine:** complete. Record schemas, graph builder, validator, Twee/SugarCube compiler, artifact linter, playtest engine, CLI (`init`, `show`, `add-passage`, `accept-all`, `validate`, `compile`, `lint`, `playtest`, `graph`). 25 tests passing.
-- **Content:** The Salt Marsh v2 (52 passages, 7 endings). Agent playtested across three runs; report in `docs/playtest-report-salt-marsh-v2.md`.
+- **Engine:** complete. Record schemas, graph builder, validator (incl. selection-path integrity: `ending_with_choices`, `ending_hub_from_endings`), Twee/SugarCube compiler, artifact linter, playtest engine, worldgen grounding bridge (`ground`), CLI (`init`, `show`, `add-passage`, `accept-all`, `validate`, `compile`, `lint`, `playtest`, `graph`, `ground`). 56 tests passing.
+- **Content:** The Salt Marsh v2 (62 passages, 7 endings + terminus hub). Agent playtested across five personalities and 10 seeds; grounding via `storygen ground` (bootstrap, context package, ref grounding, reconciliation).
 - **Next:** worldgen record-kind integration, model-assisted generation recipes (`story.context`, `story.outline`, `story.passage`), headless-browser artifact validation.

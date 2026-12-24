@@ -24,6 +24,7 @@ from .lint import lint_twee
 from .playtest import run_personality_suite, run_playtest
 from .recipes import run_recipe
 from .validate import validate_story
+from .worldgen_bridge import ground_story
 
 
 def cmd_init(args: argparse.Namespace) -> int:
@@ -183,6 +184,14 @@ def cmd_graph(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ground(args: argparse.Namespace) -> int:
+    """Ground a story in its worldgen world: bootstrap, ref grounding, reconciliation."""
+    world_path = Path(args.world)
+    report = ground_story(world_path, args.story_id, depth=args.depth)
+    print(json.dumps(report.to_dict(), indent=2))
+    return 0 if not report.issues else 1
+
+
 def cmd_recipe(args: argparse.Namespace) -> int:
     world_path = Path(args.world)
     beats = json.loads(args.beats) if args.beats else None
@@ -278,6 +287,17 @@ def main() -> int:
     p_graph.add_argument("world")
     p_graph.add_argument("story_id")
     p_graph.set_defaults(func=cmd_graph)
+
+    # ground
+    p_ground = sub.add_parser(
+        "ground",
+        help="Ground a story in its worldgen world (bootstrap, ref grounding, reconciliation)",
+    )
+    p_ground.add_argument("world")
+    p_ground.add_argument("story_id")
+    p_ground.add_argument("--depth", type=int, default=1,
+                          help="Traversal depth for the bootstrap package")
+    p_ground.set_defaults(func=cmd_ground)
 
     # recipe
     p_recipe = sub.add_parser(

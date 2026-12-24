@@ -135,6 +135,38 @@ def validate_story(world_path: Path, story_id: str) -> ValidationReport:
                 passage_id=pid,
             ))
 
+    # Endings with choices: the playtest engine stops at an ending before
+    # rendering its choices, so every choice on an ending passage is a
+    # selection path that can never be taken. Either drop the choices or
+    # un-mark the passage as an ending.
+    for pid, p in passages.items():
+        if p.get("is_ending") and p.get("choices"):
+            report.issues.append(ValidationIssue(
+                "error", "ending_with_choices",
+                f"Ending '{pid}' has {len(p['choices'])} choice(s) but the engine stops "
+                f"at endings — these selection paths are unreachable: "
+                + ", ".join(
+                    f"'{c.get('text', c.get('target'))}' -> {c['target']}" for c in p["choices"]
+                ),
+                passage_id=pid,
+            ))
+
+    # Endings that are also hubs: a non-ending passage whose only inbound
+    # edges come from endings is only reachable through those dead choices.
+    inbound: dict[str, list[str]] = {}
+    for pid, p in passages.items():
+        for choice in p.get("choices", []):
+            inbound.setdefault(choice["target"], []).append(pid)
+    for eid in endings:
+        sources = inbound.get(eid, [])
+        if sources and all(src in endings for src in sources):
+            report.issues.append(ValidationIssue(
+                "error", "ending_hub_from_endings",
+                f"Ending '{eid}' is only reachable from other endings "
+                f"({', '.join(sorted(sources))}); no live selection path reaches it",
+                passage_id=eid,
+            ))
+
     # Flag coverage: flags set by effects vs flags tested by conditions
     flags_set: set[str] = set()
     flags_tested: set[str] = set()
